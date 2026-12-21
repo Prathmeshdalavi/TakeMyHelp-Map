@@ -1,0 +1,40 @@
+# Dependencies & build
+node_modules/
+dist/
+build/
+.turbo/
+coverage/
+*.tsbuildinfo
+
+# Secrets - NEVER commit
+.env
+.env.*
+!.env.example
+!env.*.example
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+google-services.json
+GoogleService-Info.plist
+*-service-account*.json
+
+# Java / Flutter
+target/
+.gradle/
+.dart_tool/
+.flutter-plugins*
+*.iml
+.idea/
+
+# Tests & tooling
+playwright-report/
+test-results/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+*.log
