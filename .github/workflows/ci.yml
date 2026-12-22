@@ -37,6 +37,21 @@ jobs:
       # Also runs the production output check.
       - run: pnpm build
 
+      # The main app's real dashboard loader against the built remote, in the runner's Chrome.
+      # Read from the tip of its integration branch; the repository is public.
+      - name: Check out the main app's dashboard loader
+        uses: actions/checkout@v4
+        with:
+          repository: Prathmeshdalavi/TakeMyHelp
+          ref: feature/maps-module-integration
+          path: .host-app
+          sparse-checkout: admin-web/src/features/maps
+          persist-credentials: false
+      - name: Dashboard integration test
+        run: pnpm --filter @takemyhelp/maps-web test:integration
+        env:
+          HOST_APP_DIR: ${{ github.workspace }}/.host-app
+
   server:
     runs-on: ubuntu-latest
     needs: validate

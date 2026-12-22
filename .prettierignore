@@ -8,3 +8,7 @@ flutter/**/example/ios
 flutter/**/analysis_options.yaml
 # Byte-for-byte mirror of the host contract
 flutter/takemyhelp_maps_host/pubspec.yaml
+
+# Integration test working folders
+apps/web/integration/.tmp
+.host-app

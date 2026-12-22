@@ -5,5 +5,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node", "vitest/globals"]
   },
-  "include": ["vite.config.ts", "tooling"]
+  "include": ["vite.config.ts", "tooling", "integration/*.ts"]
 }

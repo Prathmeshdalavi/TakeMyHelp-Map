@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ErrorState, MapsErrorBoundary } from '../components/ui';
 import type { MapsApiError } from './contract';
 
+const LIBRARIES = ['marker'];
+
 /**
  * Common frame of the exposed components: loads Maps JavaScript with the module's own browser key
  * and shows an error state instead of a broken map. Only the `marker` library is requested; no
@@ -57,6 +59,10 @@ export function MapShell({
     };
   }, [fail]);
 
+  // APIProvider runs its loading effect again whenever `onError` or `libraries` is a new object, and
+  // each run during a load adds another failure report. Both must keep their identity between renders.
+  const scriptFailed = useCallback(() => fail('The Google Maps script failed to load.'), [fail]);
+
   const [language = 'en', region] = locale.split('-');
 
   return (
@@ -82,10 +88,10 @@ export function MapShell({
             <APIProvider
               key={attempt}
               apiKey={key}
-              libraries={['marker']}
+              libraries={LIBRARIES}
               language={language}
               {...(region ? { region } : {})}
-              onError={() => fail('The Google Maps script failed to load.')}
+              onError={scriptFailed}
             >
               {map}
             </APIProvider>
