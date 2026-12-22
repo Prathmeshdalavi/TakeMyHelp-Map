@@ -4,13 +4,14 @@ The Maps Module owns **mapping only**: rendering, location, places, directions a
 
 ## Layers
 
-| Layer                | Location                                      | Responsibility                                                                                        |
-| -------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Micro-frontend (web) | `apps/web`                                    | React 18 + Vite remote `maps`: `manifest`, `LocationPicker`, `ZoneMap` (see `docs/module-federation`) |
-| Design sandbox       | `apps/playground`                             | Renders presentational components with clearly labelled sample data; loads no Google script           |
-| Shared packages      | `packages/*`                                  | Framework-light logic, see below                                                                      |
-| Flutter layer        | `integrations/flutter/{core,customer,worker}` | Native Google Maps SDK for Flutter layer                                                              |
-| Backend contract     | `integrations/spring-boot/api-contracts`      | Consumer-side contract for the existing Spring Boot API                                               |
+| Layer                 | Location                                      | Responsibility                                                                                        |
+| --------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Micro-frontend (web)  | `apps/web`                                    | React 18 + Vite remote `maps`: `manifest`, `LocationPicker`, `ZoneMap` (see `docs/module-federation`) |
+| Design sandbox        | `apps/playground`                             | Renders presentational components with clearly labelled sample data; loads no Google script           |
+| Shared packages       | `packages/*`                                  | Framework-light logic, see below                                                                      |
+| Flutter package       | `flutter/takemyhelp_maps`                     | Native map components on the host's `MapsHostApi` (see its README)                                    |
+| Earlier Flutter layer | `integrations/flutter/{core,customer,worker}` | Superseded by the package above for the apps; kept for reference                                      |
+| Backend contract      | `integrations/spring-boot/api-contracts`      | Consumer-side contract for the existing Spring Boot API                                               |
 
 ## Packages
 

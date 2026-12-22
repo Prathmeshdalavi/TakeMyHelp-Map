@@ -1,0 +1,11 @@
+name: takemyhelp_maps_host
+description: "Host side of the TakeMyHelp Maps contract for the Flutter apps. Pure Dart, no Flutter, no secrets."
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.7
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0

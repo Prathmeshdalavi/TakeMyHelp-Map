@@ -41,3 +41,5 @@ Thumbs.db
 
 # Flutter library lockfiles
 integrations/flutter/**/pubspec.lock
+# Flutter Maps package and example lockfiles (libraries)
+flutter/**/pubspec.lock
