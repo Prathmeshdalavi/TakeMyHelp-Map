@@ -1,3 +1,3 @@
-# docs/redis
+# Redis
 
-Redis key design, TTLs, pub/sub channels, cache invalidation and consistency rules.
+**Not implemented.** Kept as a documented future integration point only. The maps frontend upgrade deliberately adds no Redis code. If live tracking needs it later, the host's `tracking` prop and the Flutter `WorkerLocationPublisher` callback are the seams.

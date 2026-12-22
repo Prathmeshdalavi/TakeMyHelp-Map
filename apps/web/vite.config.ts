@@ -21,7 +21,7 @@ export default defineConfig({
       dts: false,
     }),
   ],
-  server: { port: 5174, strictPort: true, origin: 'http://localhost:5174' },
+  server: { port: 5174, strictPort: true, allowedHosts: ['.trycloudflare.com'] },
   preview: { port: 5174, strictPort: true },
   build: { target: 'esnext', sourcemap: true },
   test: {

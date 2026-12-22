@@ -38,3 +38,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# Flutter library lockfiles
+integrations/flutter/**/pubspec.lock

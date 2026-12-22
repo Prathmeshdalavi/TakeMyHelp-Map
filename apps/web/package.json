@@ -20,7 +20,11 @@
     "@takemyhelp/map-types": "workspace:*",
     "@takemyhelp/map-config": "workspace:*",
     "@takemyhelp/geo-utils": "workspace:*",
-    "@takemyhelp/api-client": "workspace:*"
+    "@takemyhelp/api-client": "workspace:*",
+    "@takemyhelp/map-utils": "workspace:*",
+    "@takemyhelp/routing-engine": "workspace:*",
+    "@takemyhelp/places-engine": "workspace:*",
+    "@takemyhelp/location-engine": "workspace:*"
   },
   "devDependencies": {
     "@module-federation/vite": "^1.26.2",

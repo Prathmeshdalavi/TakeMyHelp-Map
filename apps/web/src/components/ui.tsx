@@ -107,20 +107,47 @@ export function ResponsiveBottomSheet({
   snap,
   onSnapChange,
   label,
+  collapsed = false,
+  onCollapsedChange,
   children,
 }: {
   isMobile: boolean;
   snap: SheetSnap;
   onSnapChange: (snap: SheetSnap) => void;
   label: string;
+  /** Desktop only: hides the side panel, leaving a small reopen button. */
+  collapsed?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
   children: ReactNode;
 }) {
   const startY = useRef<number | null>(null);
   const [dragging, setDragging] = useState(false);
 
   if (!isMobile) {
+    if (collapsed) {
+      return (
+        <button
+          type="button"
+          className="tmh-ctrl tmh-panel-open"
+          aria-label="Show panel"
+          onClick={() => onCollapsedChange?.(false)}
+        >
+          <Icon name="chevron" style={{ transform: 'rotate(-90deg)' }} />
+        </button>
+      );
+    }
     return (
       <section className="tmh-card tmh-panel" aria-label={label}>
+        {onCollapsedChange ? (
+          <button
+            type="button"
+            className="tmh-panel-collapse"
+            aria-label="Hide panel"
+            onClick={() => onCollapsedChange(true)}
+          >
+            <Icon name="chevron" size={18} style={{ transform: 'rotate(90deg)' }} />
+          </button>
+        ) : null}
         {children}
       </section>
     );

@@ -1,0 +1,47 @@
+# Consumer-side description of an EXISTING endpoint. The backend owns the real contract.
+# Parameter names and response fields marked "assumed" must be confirmed against the backend.
+openapi: 3.0.3
+info:
+  title: Takemyhelp nearby experts (as consumed by takemyhelp-maps)
+  version: 0.1.0
+paths:
+  /api/v1/customers/me/nearby-experts:
+    get:
+      summary: Nearby eligible experts for the authenticated customer
+      security:
+        - bearerAuth: []
+      parameters:
+        - {
+            name: latitude,
+            in: query,
+            required: true,
+            schema: { type: number, minimum: -90, maximum: 90 },
+            description: assumed,
+          }
+        - {
+            name: longitude,
+            in: query,
+            required: true,
+            schema: { type: number, minimum: -180, maximum: 180 },
+            description: assumed,
+          }
+        - {
+            name: radiusKm,
+            in: query,
+            required: false,
+            schema: { type: number, default: 3, maximum: 5 },
+            description: assumed,
+          }
+      responses:
+        '200':
+          description: Experts within the radius. Contains NO worker coordinates.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: object, additionalProperties: true }
+        '401': { description: Not authenticated }
+        '403': { description: Not allowed }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }

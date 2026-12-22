@@ -59,3 +59,8 @@ export interface ExpertViewModel {
   avatarUrl?: string;
   raw: RawNearbyExpert;
 }
+
+/** A service-area boundary supplied by the host application. */
+export type ServiceZone = { id: string; name?: string } & (
+  { kind: 'circle'; center: LatLng; radiusKm: number } | { kind: 'polygon'; path: LatLng[] }
+);

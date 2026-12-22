@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { RouteOption, SelectedPlace, TravelMode } from '@takemyhelp/map-types';
-import { computeRoutes } from '../../services/routes';
-import type { MapsError } from '../../lib/errors';
+import { computeRoutes } from '@takemyhelp/routing-engine';
+import type { MapsError } from '@takemyhelp/map-utils';
 
 export function useDirections({
   apiKey,

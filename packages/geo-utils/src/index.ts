@@ -1,4 +1,4 @@
-import type { LatLng } from '@takemyhelp/map-types';
+import type { LatLng, ServiceZone } from '@takemyhelp/map-types';
 
 const EARTH_RADIUS_KM = 6371.0088;
 
@@ -80,4 +80,26 @@ export function decodePolyline(encoded: string): LatLng[] {
     points.push({ lat: lat / 1e5, lng: lng / 1e5 });
   }
   return points;
+}
+
+/** Ray-casting point-in-polygon test (planar approximation, fine at city scale). */
+export function pointInPolygon(point: LatLng, path: LatLng[]): boolean {
+  if (path.length < 3) return false;
+  let inside = false;
+  for (let i = 0, j = path.length - 1; i < path.length; j = i++) {
+    const a = path[i];
+    const b = path[j];
+    if (!a || !b) continue;
+    const crosses =
+      a.lat > point.lat !== b.lat > point.lat &&
+      point.lng < ((b.lng - a.lng) * (point.lat - a.lat)) / (b.lat - a.lat) + a.lng;
+    if (crosses) inside = !inside;
+  }
+  return inside;
+}
+
+export function isInsideZone(point: LatLng, zone: ServiceZone): boolean {
+  return zone.kind === 'circle'
+    ? haversineKm(point, zone.center) <= zone.radiusKm
+    : pointInPolygon(point, zone.path);
 }

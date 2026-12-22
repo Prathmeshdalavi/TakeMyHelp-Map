@@ -7,5 +7,13 @@
   "types": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@takemyhelp/map-types": "workspace:*",
+    "@takemyhelp/geo-utils": "workspace:*",
+    "@takemyhelp/map-utils": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/google.maps": "^3.58.1"
   }
 }
