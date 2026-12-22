@@ -52,3 +52,48 @@ jobs:
           for i in $(seq 1 20); do curl -fs http://localhost:8088/healthz && break; sleep 1; done
           sh apps/web/scripts/smoke-server.sh http://localhost:8088
           docker rm -f maps-remote
+
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # takemyhelp_maps_host is a copy of the main app's package. Compared with the tip of the app's
+      # integration branch, so that a contract change there fails here. The repository is public.
+      - name: Check out the main app's host package
+        uses: actions/checkout@v4
+        with:
+          repository: Prathmeshdalavi/TakeMyHelp
+          ref: feature/maps-module-integration
+          path: .host-app
+          sparse-checkout: mobile/packages/takemyhelp_maps_host
+          persist-credentials: false
+      - name: Check the host contract mirror
+        run: sh flutter/check_host_mirror.sh .host-app
+
+      # The same Flutter version as the main app's CI. No Google Maps key is needed.
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.8'
+          cache: true
+          # pubspec.lock is not committed, so the action's default key would never change.
+          pub-cache-key: flutter-pub-${{ runner.os }}-${{ hashFiles('flutter/**/pubspec.yaml') }}
+
+      - name: Get dependencies
+        run: |
+          for package in takemyhelp_maps_host takemyhelp_maps takemyhelp_maps/example; do
+            (cd "flutter/$package" && flutter pub get)
+          done
+      # Not takemyhelp_maps_host: its files must stay identical to the main app, however it formats them.
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed flutter/takemyhelp_maps flutter/host_compat
+      - name: Analyze
+        run: |
+          for package in takemyhelp_maps_host takemyhelp_maps takemyhelp_maps/example; do
+            (cd "flutter/$package" && flutter analyze)
+          done
+      - name: Test
+        working-directory: flutter/takemyhelp_maps
+        run: flutter test
