@@ -34,4 +34,4 @@ pnpm typecheck
 pnpm lint
 ```
 
-Copy `.env.example` to `.env` and fill in your own keys. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Keys and settings: [docs/google-maps/configuration.md](docs/google-maps/configuration.md). See [CONTRIBUTING.md](CONTRIBUTING.md).

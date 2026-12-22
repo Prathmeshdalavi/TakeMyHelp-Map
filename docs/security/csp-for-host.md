@@ -14,6 +14,12 @@ Re-read it before applying.
 | `frame-src`   | not set (falls back to `default-src 'self'`) | `*.google.com`                                                                        |
 | `worker-src`  | `blob:`                                      | `blob:`                                                                               |
 
+## Referrer policy (needed for a restricted key)
+
+The dashboard sends `Referrer-Policy: no-referrer`. A browser key restricted by HTTP referrer, as it must be,
+is then expected to be refused. `strict-origin-when-cross-origin` sends only the origin to other sites and
+would be enough. Not yet tested with a real key.
+
 ## Recommendation
 
 1. Do not widen anything in advance. Turn the remote on in a **staging** dashboard with a restricted key,

@@ -2,6 +2,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadEnv } from 'vite';
+import { findCredentials } from './credentials.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const list = (dir) =>
@@ -50,6 +52,18 @@ for (const file of files) {
   if (/\.(map|html)$/.test(file.name)) problems.push(`${file.name} must not be published`);
   for (const text of forbidden) {
     if (file.text.includes(text)) problems.push(`"${text}" found in ${file.name}`);
+  }
+}
+
+// Only the browser key this build was given may appear. Values are never printed.
+const web = fileURLToPath(new URL('../', import.meta.url));
+const env = { ...process.env, ...loadEnv('production', web, 'VITE_') };
+for (const file of files) {
+  for (const found of findCredentials(file.text, {
+    allowed: env.VITE_GOOGLE_MAPS_BROWSER_KEY?.trim(),
+    serverKey: process.env.GOOGLE_MAPS_SERVER_KEY?.trim(),
+  })) {
+    problems.push(`${found} in ${file.name}`);
   }
 }
 

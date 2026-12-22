@@ -10,7 +10,7 @@ cp apps/web/.env.example apps/web/.env.local   # your own Web Admin key
 pnpm install
 pnpm --filter @takemyhelp/maps-web dev         # http://localhost:5174 (preview with sample data)
 pnpm --filter @takemyhelp/maps-web test
-pnpm --filter @takemyhelp/maps-web build       # needs key and Map ID; see docs/deployment
+pnpm --filter @takemyhelp/maps-web build       # needs a real key and Map ID; see docs/google-maps/configuration.md
 ```
 
 ## Layout

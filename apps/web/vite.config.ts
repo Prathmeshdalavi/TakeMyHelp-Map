@@ -9,14 +9,14 @@ import { validateBuildEnv } from './tooling/env.ts';
 const REMOTE_NAME = 'maps';
 
 export default defineConfig(({ command, mode }) => {
-  const production = command === 'build' && mode === 'production';
-  if (production) {
+  // Every build, whatever its mode, can be deployed, so every build is checked. The dev server is not.
+  if (command === 'build') {
     // Fail early and loudly: a remote built without its settings would deploy a broken map.
     const root = fileURLToPath(new URL('.', import.meta.url));
     const report = validateBuildEnv({ ...process.env, ...loadEnv(mode, root, 'VITE_') });
     report.warnings.forEach((m) => console.warn(`[takemyhelp-maps] ${m}`));
     if (report.errors.length > 0) {
-      throw new Error(`Production build refused:\n- ${report.errors.join('\n- ')}`);
+      throw new Error(`Build refused:\n- ${report.errors.join('\n- ')}`);
     }
   }
 

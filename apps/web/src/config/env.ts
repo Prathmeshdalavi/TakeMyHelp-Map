@@ -1,3 +1,4 @@
+import { browserKeyProblem, describeProblem, mapIdProblem } from './rules';
 export interface AppEnv {
   googleMapsKey: string;
   mapId?: string;
@@ -15,30 +16,43 @@ export interface EnvReport {
 
 type RawEnv = Record<string, string | undefined>;
 
-const PLACEHOLDER = /^(your[-_ ]|change[-_ ]?me|xxx|<)/i;
-
-/** Validates the Vite environment once at startup. Never logs or returns secrets in messages. */
+/**
+ * Validates the Vite environment once at startup. Never logs or returns secrets in messages.
+ * Development tolerates a missing Map ID and an unusual value with a warning; production does not.
+ */
 export function validateEnv(raw: RawEnv, opts: { production?: boolean } = {}): EnvReport {
   const errors: string[] = [];
   const warnings: string[] = [];
   const env: AppEnv = { googleMapsKey: '' };
 
-  const key = raw.VITE_GOOGLE_MAPS_BROWSER_KEY?.trim() ?? '';
-  if (!key) errors.push('VITE_GOOGLE_MAPS_BROWSER_KEY is not set.');
-  else if (PLACEHOLDER.test(key))
-    errors.push('VITE_GOOGLE_MAPS_BROWSER_KEY still holds the example placeholder.');
-  else {
-    env.googleMapsKey = key;
-    if (!key.startsWith('AIza'))
-      warnings.push('The Google Maps key does not look like a browser API key.');
-  }
+  // Production judges the value exactly as given; development trims it and says so.
+  const read = (name: string) => {
+    const given = raw[name] ?? '';
+    if (opts.production || given === given.trim()) return given;
+    warnings.push(describeProblem(name, 'whitespace'));
+    return given.trim();
+  };
 
-  const mapId = raw.VITE_GOOGLE_MAPS_MAP_ID?.trim();
-  if (mapId) env.mapId = mapId;
-  else
-    warnings.push(
-      'VITE_GOOGLE_MAPS_MAP_ID is not set; using the development map ID (no custom style).',
-    );
+  const key = read('VITE_GOOGLE_MAPS_BROWSER_KEY');
+  const keyProblem = browserKeyProblem(key);
+  if (keyProblem) {
+    const message = describeProblem('VITE_GOOGLE_MAPS_BROWSER_KEY', keyProblem);
+    if (opts.production || keyProblem === 'missing' || keyProblem === 'placeholder') {
+      errors.push(message);
+    } else warnings.push(message);
+  }
+  if (!keyProblem || !errors.length) env.googleMapsKey = key;
+
+  const mapId = read('VITE_GOOGLE_MAPS_MAP_ID');
+  const idProblem = mapIdProblem(mapId);
+  if (idProblem) {
+    const message = describeProblem('VITE_GOOGLE_MAPS_MAP_ID', idProblem);
+    if (opts.production) errors.push(message);
+    else if (idProblem === 'missing') {
+      warnings.push(`${message} Using the development map ID (no custom style).`);
+    } else warnings.push(message);
+  }
+  if (mapId && !(idProblem && opts.production)) env.mapId = mapId;
 
   const base = raw.VITE_API_BASE_URL?.trim();
   if (base) {

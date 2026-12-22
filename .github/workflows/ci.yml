@@ -13,7 +13,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Build-only placeholders, not credentials. A CI build is never deployed.
+  # Build-only placeholders, not credentials. MAPS_CI_BUILD makes the build accept exactly these; a CI
+  # build cannot load a map and is never deployed.
+  MAPS_CI_BUILD: 'true'
   VITE_GOOGLE_MAPS_BROWSER_KEY: ci-build-only
   VITE_GOOGLE_MAPS_MAP_ID: ci-build-only
 
@@ -40,10 +42,20 @@ jobs:
     needs: validate
     steps:
       - uses: actions/checkout@v4
+      - name: Check that credential files cannot enter the build context
+        run: sh apps/web/scripts/check-context.sh
       - name: Build the server image
         run: >
           docker build -f apps/web/Dockerfile -t maps-remote:ci
-          --build-arg VITE_GOOGLE_MAPS_BROWSER_KEY --build-arg VITE_GOOGLE_MAPS_MAP_ID .
+          --build-arg VITE_GOOGLE_MAPS_BROWSER_KEY --build-arg VITE_GOOGLE_MAPS_MAP_ID
+          --build-arg MAPS_CI_BUILD .
+      - name: Check the image for credentials and stray files
+        run: sh apps/web/scripts/check-image.sh maps-remote:ci --allow-ci
+      - name: Confirm the release check refuses this CI image
+        run: |
+          status=0
+          sh apps/web/scripts/check-image.sh maps-remote:ci || status=$?
+          test "$status" -eq 3
       - name: Validate the nginx configuration
         run: docker run --rm maps-remote:ci nginx -t
       - name: Smoke test

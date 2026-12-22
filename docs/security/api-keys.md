@@ -1,16 +1,16 @@
 # API keys and secrets
 
-| Key             | Used by      | Restrictions                                                       | APIs                                             |
-| --------------- | ------------ | ------------------------------------------------------------------ | ------------------------------------------------ |
-| Web browser key | `apps/web`   | HTTP referrers: your domains and `http://localhost:5174/*` for dev | Maps JavaScript, Places (New), Geocoding, Routes |
-| Android key     | Flutter apps | Package name + SHA-1 signing certificate                           | Maps SDK for Android                             |
-| iOS key         | Flutter apps | Bundle identifier                                                  | Maps SDK for iOS                                 |
+Keys, restrictions, storage and rotation are described in
+[Google Maps configuration](../google-maps/configuration.md).
 
-Rules:
+Rules for this repository:
 
-- Keys live in untracked `.env.local` files (`.env*` is gitignored; only `.env.example` is tracked, with placeholders).
-- `validateEnv` (`apps/web/src/config/env.ts`) rejects missing or placeholder keys and refuses a `VITE_DEV_AUTH_TOKEN` in a production build.
-- The module never stores credentials. The host supplies the bearer token through `getAuthToken`.
-- The browser key is public by nature; its security comes from referrer and API restrictions, so keep them tight.
-- No database credentials or backend secrets exist in this repository.
-- Set a billing budget and quota alerts on the Google Cloud project.
+- No real key is committed. Local values live in gitignored files (`apps/web/.env.local`,
+  `android/local.properties`, `ios/Flutter/Secrets.xcconfig`); `.env.example` values stay empty.
+- `apps/web/src/config/rules.ts` defines a usable browser key and Map ID. The production build
+  (`apps/web/tooling/env.ts`) refuses anything else and any other `VITE_` variable, and scans its output
+  for known credential patterns. Passing proves the format only, not that a key is genuine or restricted.
+- `apps/web/tooling/security.test.ts` scans the repository and checks the Docker and CI settings;
+  `apps/web/scripts/check-image.sh` checks a built server image before release, and
+  `check-context.sh` checks what enters the Docker build.
+- The module never stores credentials and never receives the dashboard's or app's bearer token.

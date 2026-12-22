@@ -1,6 +1,6 @@
 # Google Maps Platform usage
 
-Only five APIs/SDKs are used. Adding another needs approval.
+Only these APIs/SDKs are used. Adding another needs approval.
 
 | API                  | Where                                      | Used for                                                                                                           |
 | -------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
@@ -8,7 +8,7 @@ Only five APIs/SDKs are used. Adding another needs approval.
 | Places API (New)     | `packages/places-engine`                   | `AutocompleteSuggestion`, `Place.fetchFields`, `Place.searchNearby`                                                |
 | Geocoding API        | `packages/location-engine`                 | Reverse geocoding (pin, click, GPS); forward geocoding only as a fallback when Enter is pressed with no suggestion |
 | Routes API           | `packages/routing-engine`                  | `computeRoutes` with alternatives, ETA, encoded polyline                                                           |
-| Maps SDK for Flutter | `integrations/flutter/core`                | Native map in customer and worker apps                                                                             |
+| Maps SDK for Flutter | `flutter/takemyhelp_maps`                  | Native map in customer and worker apps                                                                             |
 
 ## Cost controls
 
@@ -21,6 +21,5 @@ Only five APIs/SDKs are used. Adding another needs approval.
 
 ## Cloud console setup
 
-1. Enable: Maps JavaScript API, Places API (New), Geocoding API, Routes API, Maps SDK for Android, Maps SDK for iOS.
-2. Create a **Map ID** (vector, with Advanced Markers) and apply a light, warm-grey style. Pass it as `mapId`.
-3. Create the keys described in `docs/security/api-keys.md`.
+See [configuration.md](configuration.md). Only Maps JavaScript and the two mobile Maps SDKs are needed by what
+ships today; Places, Geocoding and Routes are used by unpublished code and should not be enabled yet.
