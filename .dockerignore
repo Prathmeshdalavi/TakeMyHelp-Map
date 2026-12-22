@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/build/outputs
+**/.turbo
+**/.dart_tool
+**/.env
+**/.env.*
+!**/.env.example
+.git
+integrations
+docs

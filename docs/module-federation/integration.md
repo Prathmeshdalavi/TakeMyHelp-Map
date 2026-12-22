@@ -1,76 +1,57 @@
 # Module Federation integration
 
+The main application owns the contract: `docs/maps-api-contract.md` and
+`admin-web/src/features/maps/` in `helper-app`. This remote implements **contract version 1**.
+
 ## Remote
 
-| Item           | Value                                                              |
-| -------------- | ------------------------------------------------------------------ |
-| Remote name    | `takemyhelp_maps`                                                  |
-| Entry file     | `remoteEntry.js` (from `pnpm --filter @takemyhelp/maps-web build`) |
-| Exposed module | `./TakemyhelpMaps` (default export, a React component)             |
-| Shared         | `react`, `react-dom` as singletons, `^19`                          |
-| Dev URL        | `http://localhost:5174/remoteEntry.js`                             |
+| Item        | Value                                                                                    |
+| ----------- | ---------------------------------------------------------------------------------------- |
+| Remote name | `maps`                                                                                   |
+| Entry file  | `remoteEntry.js` (`pnpm --filter @takemyhelp/maps-web build`, output in `apps/web/dist`) |
+| Exposes     | `./manifest`, `./LocationPicker`, `./ZoneMap`                                            |
+| Shared      | `react`, `react-dom` singletons, `^18.3.1`                                               |
+| Dev URL     | `http://localhost:5174/remoteEntry.js`                                                   |
 
-## Host `vite.config.ts`
+## Build settings (of the remote, not the host)
 
-```ts
-import { federation } from '@module-federation/vite';
+| Variable                       | Meaning                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| `VITE_GOOGLE_MAPS_BROWSER_KEY` | Web Admin key. Maps JavaScript API only, restricted by referrer          |
+| `VITE_GOOGLE_MAPS_MAP_ID`      | Required for production builds. The dev server falls back to the demo ID |
 
-federation({
-  name: 'takemyhelp_host',
-  remotes: {
-    takemyhelp_maps: {
-      type: 'module',
-      name: 'takemyhelp_maps',
-      entry: 'https://maps.example.com/remoteEntry.js',
-    },
-  },
-  shared: { react: { singleton: true }, 'react-dom': { singleton: true } },
-});
-```
+## Host dependencies
 
-## Host usage
+The remote is not visible in the dashboard until the host repository has done all of this. None of it
+can be done from this repository.
 
-```tsx
-const TakemyhelpMaps = lazy(() => import('takemyhelp_maps/TakemyhelpMaps'));
+- **A screen that uses `LocationPicker`.** The host has a `LocationField` wrapper, but no dashboard page
+  renders it yet, so one has to be added to an actual screen.
+- **A wrapper and a screen for `ZoneMap`.** The host has neither yet. Pass `boundaryGeoJson` in `zones`,
+  otherwise drawn boundaries appear as circles.
+- **Security policy.** The dashboard's Content-Security-Policy may need changes, which need the host
+  owner's approval. See [csp-for-host.md](../security/csp-for-host.md) and the host's
+  `docs/maps-integration-setup.md`.
+- **Proxy and build setting.** Deploy the remote behind the host's `/maps-remote/` proxy and build the
+  dashboard with `VITE_MAPS_REMOTE_URL=/maps-remote/remoteEntry.js`. Follow the order in
+  [the deployment guide](../deployment/README.md).
 
-<Suspense fallback={null}>
-  <div style={{ height: '100dvh' }}>
-    <TakemyhelpMaps
-      googleMapsApiKey={key}
-      mapId={mapId}
-      apiBaseUrl={api}
-      getAuthToken={() => auth.token}
-      initialLocation={saved}
-      onLocationChange={save}
-      onRouteSelect={onRoute}
-      onMapEvent={onEvent}
-      serviceZones={zones}
-    />
-  </div>
-</Suspense>;
-```
+## Behaviour
 
-Add `declare module 'takemyhelp_maps/TakemyhelpMaps';` to the host, or import `TakemyhelpMapsProps`.
+- **LocationPicker** is controlled by `value` / `onChange`. Selection: map click, marker drag, device
+  location, or typed `latitude, longitude`. The service area of the point is read through
+  `host.get('/admin/zones/lookup')`, falling back to `/zones/check`.
+- **ZoneMap** draws `zones` (GeoJSON boundary, otherwise a circle; inactive zones in grey) and reports
+  selection through `onSelectZone`. It is read-only because the contract has no editing callback.
+- **onError** codes added by the remote (all `status: 0`): `MAP_NOT_CONFIGURED`, `MAP_LOAD_FAILED`,
+  `LOCATION_UNAVAILABLE`. Host API errors are passed through unchanged.
 
-## Props and events
+## Not available yet
 
-See `apps/web/src/types.ts`. Highlights: `initialLocation`, `defaultRadiusKm` / `maxRadiusKm` (capped at 5), `serviceZones`, `resolveExpertLocation` (privacy gate), `mapExpert`; events `onLocationChange`, `onRouteSelect`, `onMapEvent` (click, idle, maptype), `onExpertSelect`.
+Address search, autocomplete and address text need server-side Places/Geocoding endpoints and new
+readable paths in the host contract. The browser does not call those Google services.
 
-## Extensibility (mapping only)
+## Security boundary
 
-| Need                                      | Prop / event                                                                                                   |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Start at a known place                    | `initialLocation`, `initialAddressLabel`                                                                       |
-| Radius rules                              | `defaultRadiusKm`, `maxRadiusKm` (capped at 5)                                                                 |
-| Service areas                             | `serviceZones` (circle or polygon), `selectedZoneId`, `onZoneSelect`                                           |
-| Custom markers                            | `resolveExpertLocation` returns approved coordinates, which render as clustered helper markers                 |
-| Show a helper travelling to a destination | `tracking: { expertLocation, destination, markerLabel?, travelMode? }`; route and ETA come from the Routes API |
-| React to the user                         | `onLocationChange`, `onRouteSelect`, `onMapEvent`, `onExpertSelect`                                            |
-
-Everything else (cards, actions, messaging, booking) is rendered by the host around the module.
-
-## Isolation guarantees
-
-- All CSS is prefixed `tmh-` and scoped under `.tmh-root`; the reset uses `:where()` so it adds no specificity.
-- The module owns its `QueryClient` and never touches the host router.
-- React is a shared singleton, so there is one React instance.
+No token, no `localStorage` / `sessionStorage`, no direct backend call. Only the `marker` library of
+Maps JavaScript is loaded.

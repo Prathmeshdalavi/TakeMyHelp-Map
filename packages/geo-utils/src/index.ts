@@ -101,5 +101,6 @@ export function pointInPolygon(point: LatLng, path: LatLng[]): boolean {
 export function isInsideZone(point: LatLng, zone: ServiceZone): boolean {
   return zone.kind === 'circle'
     ? haversineKm(point, zone.center) <= zone.radiusKm
-    : pointInPolygon(point, zone.path);
+    : pointInPolygon(point, zone.path) &&
+        !(zone.holes ?? []).some((hole) => pointInPolygon(point, hole));
 }

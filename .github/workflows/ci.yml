@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
   pull_request:
 
 permissions:
@@ -11,6 +11,11 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  # Build-only placeholders, not credentials. A CI build is never deployed.
+  VITE_GOOGLE_MAPS_BROWSER_KEY: ci-build-only
+  VITE_GOOGLE_MAPS_MAP_ID: ci-build-only
 
 jobs:
   validate:
@@ -26,3 +31,24 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: pnpm --filter @takemyhelp/maps-web test
+      # Also runs the production output check.
+      - run: pnpm build
+
+  server:
+    runs-on: ubuntu-latest
+    needs: validate
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the server image
+        run: >
+          docker build -f apps/web/Dockerfile -t maps-remote:ci
+          --build-arg VITE_GOOGLE_MAPS_BROWSER_KEY --build-arg VITE_GOOGLE_MAPS_MAP_ID .
+      - name: Validate the nginx configuration
+        run: docker run --rm maps-remote:ci nginx -t
+      - name: Smoke test
+        run: |
+          docker run -d --name maps-remote -p 8088:80 maps-remote:ci
+          for i in $(seq 1 20); do curl -fs http://localhost:8088/healthz && break; sleep 1; done
+          sh apps/web/scripts/smoke-server.sh http://localhost:8088
+          docker rm -f maps-remote

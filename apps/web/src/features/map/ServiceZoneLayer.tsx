@@ -4,6 +4,7 @@ import { isValidLatLng } from '@takemyhelp/geo-utils';
 import type { ServiceZone } from '@takemyhelp/map-types';
 
 const ACCENT = '#ff7900';
+const MUTED = '#8a8a86';
 
 /** Draws host-supplied service areas. The selected zone is emphasised. Invalid zones are skipped. */
 export function ServiceZoneLayer({
@@ -21,12 +22,13 @@ export function ServiceZoneLayer({
     const shapes: Array<google.maps.Circle | google.maps.Polygon> = [];
     for (const zone of zones) {
       const selected = zone.id === selectedId;
+      const color = zone.muted ? MUTED : ACCENT;
       const style = {
         map,
-        strokeColor: ACCENT,
+        strokeColor: color,
         strokeOpacity: selected ? 0.95 : 0.55,
         strokeWeight: selected ? 3 : 1.5,
-        fillColor: ACCENT,
+        fillColor: color,
         fillOpacity: selected ? 0.16 : 0.06,
         clickable: Boolean(onSelect),
         zIndex: selected ? 2 : 1,
@@ -41,7 +43,7 @@ export function ServiceZoneLayer({
           });
         }
       } else if (zone.path.length >= 3 && zone.path.every(isValidLatLng)) {
-        shape = new google.maps.Polygon({ ...style, paths: zone.path });
+        shape = new google.maps.Polygon({ ...style, paths: [zone.path, ...(zone.holes ?? [])] });
       }
       if (!shape) continue;
       if (onSelect) shape.addListener('click', () => onSelect(zone));

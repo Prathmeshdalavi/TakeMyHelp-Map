@@ -5,5 +5,5 @@
     "noEmit": true,
     "types": ["vite/client", "google.maps", "vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src", "vite.config.ts", "../../packages/*/src"]
+  "include": ["src", "../../packages/*/src"]
 }

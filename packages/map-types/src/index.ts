@@ -61,6 +61,7 @@ export interface ExpertViewModel {
 }
 
 /** A service-area boundary supplied by the host application. */
-export type ServiceZone = { id: string; name?: string } & (
-  { kind: 'circle'; center: LatLng; radiusKm: number } | { kind: 'polygon'; path: LatLng[] }
+export type ServiceZone = { id: string; name?: string; muted?: boolean } & (
+  | { kind: 'circle'; center: LatLng; radiusKm: number }
+  | { kind: 'polygon'; path: LatLng[]; holes?: LatLng[][] }
 );

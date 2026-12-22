@@ -7,8 +7,9 @@ import { MapsExperience } from '../features/MapsExperience';
 import type { TakemyhelpMapsProps } from '../types';
 
 /**
- * Public entry of the Maps micro-frontend (exposed as `takemyhelp_maps/TakemyhelpMaps`).
- * It owns its own QueryClient and CSS scope, and never touches the host's router.
+ * Full-screen experience. NOT exposed to the main app and not part of the remote build: it calls
+ * Google web services and the backend from the browser, which the host contract does not allow.
+ * Kept for tests and as a source of reusable map features.
  */
 export default function TakemyhelpMaps(props: TakemyhelpMapsProps) {
   const queryClient = useMemo(

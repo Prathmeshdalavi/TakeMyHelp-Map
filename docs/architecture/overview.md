@@ -4,13 +4,13 @@ The Maps Module owns **mapping only**: rendering, location, places, directions a
 
 ## Layers
 
-| Layer                | Location                                      | Responsibility                                                                              |
-| -------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Micro-frontend (web) | `apps/web`                                    | React 19 + Vite remote `takemyhelp_maps`, exposes `./TakemyhelpMaps`                        |
-| Design sandbox       | `apps/playground`                             | Renders presentational components with clearly labelled sample data; loads no Google script |
-| Shared packages      | `packages/*`                                  | Framework-light logic, see below                                                            |
-| Flutter layer        | `integrations/flutter/{core,customer,worker}` | Native Google Maps SDK for Flutter layer                                                    |
-| Backend contract     | `integrations/spring-boot/api-contracts`      | Consumer-side contract for the existing Spring Boot API                                     |
+| Layer                | Location                                      | Responsibility                                                                                        |
+| -------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Micro-frontend (web) | `apps/web`                                    | React 18 + Vite remote `maps`: `manifest`, `LocationPicker`, `ZoneMap` (see `docs/module-federation`) |
+| Design sandbox       | `apps/playground`                             | Renders presentational components with clearly labelled sample data; loads no Google script           |
+| Shared packages      | `packages/*`                                  | Framework-light logic, see below                                                                      |
+| Flutter layer        | `integrations/flutter/{core,customer,worker}` | Native Google Maps SDK for Flutter layer                                                              |
+| Backend contract     | `integrations/spring-boot/api-contracts`      | Consumer-side contract for the existing Spring Boot API                                               |
 
 ## Packages
 
@@ -29,7 +29,8 @@ The Maps Module owns **mapping only**: rendering, location, places, directions a
 ## Web feature layout (`apps/web/src`)
 
 ```
-federation/   exposed entry
+host/         exposed to the admin dashboard
+federation/   earlier full-screen entry (not exposed)
 config/       environment validation
 features/     map (engine, overlays, zones, events), search, nearby, directions, place
 components/   Icon, ui primitives (sheet, states), LocationHeader (address chip + search)
@@ -48,6 +49,11 @@ styles/       one prefixed, scoped stylesheet
 ## Privacy
 
 `nearby-experts` returns no coordinates, so **no worker marker is drawn**. `resolveExpertLocation` is the only way a marker can appear, and it must return coordinates the backend explicitly approved.
+
+## Current integration
+
+The admin dashboard loads only `manifest`, `LocationPicker` and `ZoneMap`. The props table below
+describes the earlier full-screen experience, which is not exposed.
 
 ## Scope boundary
 
