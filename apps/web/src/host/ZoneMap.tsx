@@ -8,7 +8,7 @@ import '../styles/host.css';
 import { BoundaryDraft } from './BoundaryDraft';
 import type { LatLng, ZoneMapProps } from './contract';
 import { fromPoint, toPoint, toServiceZones } from './geo';
-import { MapShell } from './MapShell';
+import { MapShell, useKeyRejected } from './MapShell';
 
 /** Corner points of a zone, enough to frame it on screen. */
 function extent(zone: ServiceZone): MapPoint[] {
@@ -58,6 +58,8 @@ export default function ZoneMap({
 }: ZoneMapProps) {
   const drawing = Boolean(boundaryDraft && onBoundaryDraftChange);
   const corners = useMemo(() => (boundaryDraft ?? []).map(toPoint), [boundaryDraft]);
+  // With a refused key there is no map to click.
+  const refused = useKeyRejected();
   const draft = (path: readonly LatLng[]) => onBoundaryDraftChange?.([...path]);
   const shapes = useMemo(() => zones.flatMap(toServiceZones), [zones]);
   const select = useRef(onSelectZone);
@@ -90,7 +92,7 @@ export default function ZoneMap({
         </MapCanvas>
       }
     >
-      {drawing && (
+      {drawing && !refused && (
         <div className="tmh-host__bar">
           <p className="tmh-host__status" role="status">
             {boundaryDraft?.length ?? 0} points. Click the map to add one, drag to move it, right

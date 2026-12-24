@@ -157,6 +157,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  delete (window as unknown as { tmhMapsKeyRejected?: boolean }).tmhMapsKeyRejected;
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
@@ -420,6 +421,29 @@ describe('LocationPicker', () => {
     expect(onError).toHaveBeenCalledWith(expect.objectContaining({ code: 'MAP_LOAD_FAILED' }));
   });
 
+  it('keeps a map opened after a rejected key from using the broken API', async () => {
+    const first = render(<Controlled />);
+    act(() => (window as unknown as { gm_authFailure: () => void }).gm_authFailure());
+    first.unmount();
+
+    const onChange = vi.fn();
+    const onError = vi.fn();
+    render(
+      <LocationPicker
+        host={served()}
+        context={context}
+        value={null}
+        onChange={onChange}
+        onError={onError}
+      />,
+    );
+    expect(screen.getByText(/Reload the page/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ code: 'MAP_LOAD_FAILED' }));
+    await userEvent.type(screen.getByLabelText('Search by coordinates'), '1, 2{Enter}');
+    expect(onChange).toHaveBeenCalledWith({ latitude: 1, longitude: 2 });
+  });
+
   it('never touches browser storage or the network itself', async () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);
@@ -537,6 +561,22 @@ describe('ZoneMap', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Clear points' }));
     expect(onDraft).toHaveBeenLastCalledWith([]);
     expect(host.get).not.toHaveBeenCalled();
+  });
+
+  it('drops the drawing instructions when there is no map to click', () => {
+    render(
+      <ZoneMap
+        host={host}
+        context={context}
+        zones={zones}
+        selectedZoneId="a"
+        boundaryDraft={[]}
+        onBoundaryDraftChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Clear points' })).toBeInTheDocument();
+    act(() => (window as unknown as { gm_authFailure: () => void }).gm_authFailure());
+    expect(screen.queryByRole('button', { name: 'Clear points' })).not.toBeInTheDocument();
   });
 
   it('shows loading until the Google script has arrived', () => {

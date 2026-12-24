@@ -1,9 +1,49 @@
 import { APIProvider } from '@vis.gl/react-google-maps';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { ErrorState, LoadingOverlay, MapsErrorBoundary } from '../components/ui';
 import type { MapsApiError } from './contract';
 
 const LIBRARIES = ['marker'];
+const REJECTED = 'Google rejected the map key.';
+
+type GoogleWindow = Window & {
+  gm_authFailure?: (() => void) & { tmh?: true };
+  tmhMapsKeyRejected?: boolean;
+};
+const rejectionListeners = new Set<() => void>();
+
+/**
+ * Google calls `gm_authFailure` once per page when the key is invalid, restricted or billing is off.
+ * Every map opened afterwards uses a half-working API that throws, so the answer is kept for the page.
+ */
+function watchKey() {
+  const w = window as GoogleWindow;
+  if (w.gm_authFailure?.tmh) return;
+  const previous = w.gm_authFailure;
+  w.gm_authFailure = Object.assign(
+    () => {
+      w.tmhMapsKeyRejected = true;
+      rejectionListeners.forEach((listener) => listener());
+      previous?.();
+    },
+    { tmh: true as const },
+  );
+}
+
+const subscribeToRejection = (listener: () => void) => {
+  watchKey();
+  rejectionListeners.add(listener);
+  return () => void rejectionListeners.delete(listener);
+};
+const keyRejected = () => Boolean((window as GoogleWindow).tmhMapsKeyRejected);
+export const useKeyRejected = () => useSyncExternalStore(subscribeToRejection, keyRejected);
 
 /**
  * Common frame of the exposed components: loads Maps JavaScript with the module's own browser key
@@ -44,21 +84,11 @@ export function MapShell({
     }
   }, [key]);
 
-  // Google calls this global when the key is invalid, restricted or billing is off.
+  // A refused key cannot be recovered from in this page, so it is not offered a retry.
+  const rejected = useKeyRejected();
   useEffect(() => {
-    const w = window as unknown as { gm_authFailure?: () => void };
-    const previous = w.gm_authFailure;
-    const handler = () => {
-      fail('Google rejected the map key.');
-      previous?.();
-    };
-    w.gm_authFailure = handler;
-    return () => {
-      if (w.gm_authFailure !== handler) return;
-      if (previous) w.gm_authFailure = previous;
-      else delete w.gm_authFailure;
-    };
-  }, [fail]);
+    if (rejected) report.current?.({ status: 0, code: 'MAP_LOAD_FAILED', message: REJECTED });
+  }, [rejected]);
 
   // APIProvider runs its loading effect again whenever `onError` or `libraries` is a new object, and
   // each run during a load adds another failure report. Both must keep their identity between renders.
@@ -70,13 +100,18 @@ export function MapShell({
 
   return (
     <div className="tmh-root tmh-host">
-      <MapsErrorBoundary>
-        {children}
-        <div className="tmh-host__map">
+      {children}
+      <div className="tmh-host__map">
+        <MapsErrorBoundary>
           {!key ? (
             <ErrorState
               title="The map is not configured"
               message="You can still enter coordinates."
+            />
+          ) : rejected ? (
+            <ErrorState
+              title="The map could not load"
+              message={`${REJECTED} Reload the page once the key is fixed.`}
             />
           ) : failure ? (
             <ErrorState
@@ -101,8 +136,8 @@ export function MapShell({
               {!loaded && <LoadingOverlay />}
             </APIProvider>
           )}
-        </div>
-      </MapsErrorBoundary>
+        </MapsErrorBoundary>
+      </div>
     </div>
   );
 }
