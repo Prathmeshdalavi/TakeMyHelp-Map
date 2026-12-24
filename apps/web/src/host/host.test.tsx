@@ -15,6 +15,8 @@ const maps = vi.hoisted(() => ({
   shapes: [] as Array<{ options: Record<string, unknown>; click?: () => void; removed: boolean }>,
   fitBounds: vi.fn(),
   panTo: vi.fn(),
+  setZoom: vi.fn(),
+  zoom: 4,
   fakeMap: null as unknown,
 }));
 
@@ -26,6 +28,11 @@ vi.mock('@vis.gl/react-google-maps', () => {
     },
     fitBounds: maps.fitBounds,
     panTo: maps.panTo,
+    getZoom: () => maps.zoom,
+    setZoom: (zoom: number) => {
+      maps.zoom = zoom;
+      maps.setZoom(zoom);
+    },
   };
   return {
     APIProvider: (props: { children: ReactNode } & typeof maps.provider) => {
@@ -108,6 +115,8 @@ beforeEach(() => {
   vi.stubEnv('VITE_GOOGLE_MAPS_BROWSER_KEY', 'test-key');
   maps.shapes.length = 0;
   maps.listeners = {};
+  maps.zoom = 4;
+  maps.setZoom.mockClear();
   vi.stubGlobal('google', {
     maps: {
       Circle: Shape,
@@ -188,6 +197,48 @@ describe('LocationPicker', () => {
     await userEvent.type(screen.getByLabelText('Search by coordinates'), '19.2, 72.8{Enter}');
     expect(onChange).toHaveBeenLastCalledWith({ latitude: 19.2, longitude: 72.8 });
     expect(maps.panTo).toHaveBeenLastCalledWith({ lat: 19.2, lng: 72.8 });
+  });
+
+  const typeCoordinates = async (text: string) => {
+    const box = screen.getByLabelText('Search by coordinates');
+    await userEvent.clear(box);
+    await userEvent.type(box, `${text}{Enter}`);
+  };
+
+  it('brings a typed point to street level', async () => {
+    render(<Controlled />);
+    await typeCoordinates('19.2, 72.8');
+    expect(maps.setZoom).toHaveBeenCalledExactlyOnceWith(15);
+  });
+
+  it('brings a point the host sets later to street level', () => {
+    const view = render(
+      <LocationPicker host={served()} context={context} value={null} onChange={vi.fn()} />,
+    );
+    view.rerender(
+      <LocationPicker
+        host={served()}
+        context={context}
+        value={{ latitude: 19.2, longitude: 72.8 }}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(maps.setZoom).toHaveBeenCalledExactlyOnceWith(15);
+  });
+
+  it('keeps the zoom the user chose', async () => {
+    render(<Controlled />);
+    maps.zoom = 7;
+    await typeCoordinates('19.2, 72.8');
+    expect(maps.panTo).toHaveBeenLastCalledWith({ lat: 19.2, lng: 72.8 });
+    expect(maps.setZoom).not.toHaveBeenCalled();
+  });
+
+  it('does not zoom for a point picked on the map', () => {
+    render(<Controlled />);
+    act(() => maps.listeners.click?.({ latLng: { lat: () => 19.1, lng: () => 72.9 } }));
+    expect(maps.panTo).toHaveBeenLastCalledWith({ lat: 19.1, lng: 72.9 });
+    expect(maps.setZoom).not.toHaveBeenCalled();
   });
 
   it('explains bad input and does not change the value', async () => {

@@ -49,7 +49,9 @@ export function validateEnv(raw: RawEnv, opts: { production?: boolean } = {}): E
     const message = describeProblem('VITE_GOOGLE_MAPS_MAP_ID', idProblem);
     if (opts.production) errors.push(message);
     else if (idProblem === 'missing') {
-      warnings.push(`${message} Using the development map ID (no custom style).`);
+      warnings.push(
+        `${message} No Map ID is used, so custom map style and markers are unavailable.`,
+      );
     } else warnings.push(message);
   }
   if (mapId && !(idProblem && opts.production)) env.mapId = mapId;

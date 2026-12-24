@@ -87,7 +87,9 @@ Needed by the web map (Advanced Markers). In Google Maps Platform, Map managemen
 ## 4. Local development
 
 **Web.** `cp apps/web/.env.example apps/web/.env.local`, fill in a development key and Map ID, then
-`pnpm --filter @takemyhelp/maps-web dev`. Without a Map ID, development falls back to `DEMO_MAP_ID`.
+`pnpm --filter @takemyhelp/maps-web dev`. Without a Map ID, development shows a warning and
+the map has no custom style or markers. To try it in demo mode, set `VITE_GOOGLE_MAPS_MAP_ID=DEMO_MAP_ID`;
+builds refuse that value.
 
 **Android.** Put `MAPS_ANDROID_KEY=<key>` in the app's `android/local.properties` (gitignored), or set it
 as an environment variable. The manifest reads it through a placeholder; see

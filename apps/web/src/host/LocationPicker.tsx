@@ -1,5 +1,5 @@
 import { useMap } from '@vis.gl/react-google-maps';
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type MutableRefObject } from 'react';
 import { isValidLatLng } from '@takemyhelp/geo-utils';
 import type { LatLng as MapPoint } from '@takemyhelp/map-types';
 import { LocationMarker } from '../features/map/LocationMarker';
@@ -65,11 +65,38 @@ function useCoverage(
   return coverage;
 }
 
-/** Keeps the camera on a value that the host (or the search box) changed. */
-function FollowValue({ point }: { point: MapPoint | null }) {
+/** Close enough to tell one street from the next. */
+const STREET_ZOOM = 15;
+
+const samePoint = (a: MapPoint | null, b: MapPoint) =>
+  a !== null && Math.abs(a.lat - b.lat) < 1e-7 && Math.abs(a.lng - b.lng) < 1e-7;
+
+/**
+ * Keeps the camera on the value. A point that did not come from the map itself (typed, the device
+ * position, or set by the host) is also brought to street level, but only while the map is still at
+ * the zoom it opened with: a zoom the user chose is never changed.
+ */
+function FollowValue({
+  point,
+  chosenOnMap,
+}: {
+  point: MapPoint | null;
+  chosenOnMap: MutableRefObject<MapPoint | null>;
+}) {
   const map = useMap();
+  const openedAt = useRef<number | undefined>(undefined);
+  // Declared first, so the opening zoom is read before anything below can move the camera.
   useEffect(() => {
-    if (map && point) map.panTo(point);
+    openedAt.current = map?.getZoom();
+  }, [map]);
+  useEffect(() => {
+    if (!map || !point) return;
+    map.panTo(point);
+    const zoom = map.getZoom();
+    const fromMap = samePoint(chosenOnMap.current, point);
+    chosenOnMap.current = null; // so that the host setting the same point later counts as new
+    if (fromMap || zoom !== openedAt.current) return;
+    if (zoom !== undefined && zoom < STREET_ZOOM) map.setZoom(STREET_ZOOM);
   }, [map, point?.lat, point?.lng]);
   return null;
 }
@@ -91,6 +118,9 @@ export default function LocationPicker({
   const candidate = value ? toPoint(value) : null;
   const point = isValidLatLng(candidate) ? candidate : null;
   const coverage = useCoverage(point, host, onError);
+  const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID?.trim();
+  // The pin is an Advanced Marker. Without a Map ID, Google answers one with an error dialog over the map.
+  const pin = mapId ? point : null;
 
   const pick = useCallback(
     (next: MapPoint) => {
@@ -99,6 +129,16 @@ export default function LocationPicker({
       onChange(fromPoint(next));
     },
     [disabled, onChange],
+  );
+
+  /** A click or drag on the map: the user is already looking where they want to be. */
+  const chosenOnMap = useRef<MapPoint | null>(null);
+  const pickOnMap = useCallback(
+    (next: MapPoint) => {
+      chosenOnMap.current = next;
+      pick(next);
+    },
+    [pick],
   );
 
   const goToText = () => {
@@ -122,16 +162,16 @@ export default function LocationPicker({
       locale={context.locale}
       onError={onError}
       map={
-        <MapCanvas mapId={import.meta.env.VITE_GOOGLE_MAPS_MAP_ID} center={point ?? undefined}>
-          <FollowValue point={point} />
+        <MapCanvas mapId={mapId} center={point ?? undefined}>
+          <FollowValue point={point} chosenOnMap={chosenOnMap} />
           {disabled ? (
-            point ? (
-              <LocationMarker position={point} />
+            pin ? (
+              <LocationMarker position={pin} />
             ) : null
           ) : (
             <ClickToPick
-              place={point ? { address: '', location: point, source: 'initial' } : null}
-              onPick={pick}
+              place={pin ? { address: '', location: pin, source: 'initial' } : null}
+              onPick={pickOnMap}
             />
           )}
         </MapCanvas>
@@ -187,6 +227,11 @@ export default function LocationPicker({
           'No location selected. Click the map or enter coordinates.'
         )}
       </p>
+      {point && !mapId ? (
+        <p className="tmh-host__status" role="note">
+          The location is selected, but its marker cannot be displayed without a valid Map ID.
+        </p>
+      ) : null}
     </MapShell>
   );
 }

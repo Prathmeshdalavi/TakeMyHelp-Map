@@ -33,6 +33,16 @@ describe('build modes', () => {
     expect(() => resolve({ command: 'build', mode })).not.toThrow();
   });
 
+  it.each(['', 'DEMO_MAP_ID', 'bad id'])(
+    'refuses a production build whose Map ID is %j',
+    (mapId) => {
+      settings(`AIza${'Ab1_-'.repeat(7)}`, mapId);
+      expect(() => resolve({ command: 'build', mode: 'production' })).toThrow(
+        'VITE_GOOGLE_MAPS_MAP_ID',
+      );
+    },
+  );
+
   it('does not require settings for the dev server', () => {
     settings('', '');
     expect(() => resolve({ command: 'serve', mode: 'development' })).not.toThrow();
