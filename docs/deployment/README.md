@@ -37,6 +37,16 @@ Without Docker: `pnpm --filter @takemyhelp/maps-web build`, then serve `apps/web
 The build checks its own output (`apps/web/scripts/verify-dist.mjs`): only `remoteEntry.js` and `assets/`,
 no `index.html`, no source maps, no preview data, no full-screen legacy code.
 
+## Before releasing a mobile app
+
+A refused Android key cannot be detected by the app, so check each signed release build on a phone. See
+"A refused key cannot be detected" in [the package README](../../flutter/takemyhelp_maps/README.md).
+
+## Camera behaviour of the web location picker
+
+A typed, device or host-supplied point is brought to street level (zoom 15) while the map is still at the
+zoom it opened with. A zoom the user chose is never changed, and picking on the map never zooms.
+
 ## Enabling it in the dashboard (host repository, needs its owner's approval)
 
 Do these **in order**. The host's nginx resolves the upstream name when it starts, so mounting the proxy
