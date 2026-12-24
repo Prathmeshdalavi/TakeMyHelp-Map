@@ -65,6 +65,9 @@ function useCoverage(
   return coverage;
 }
 
+/** The apps' own limit: a wider reading could put the point in the wrong area. */
+const WORST_ACCURACY_METRES = 500;
+
 /** Close enough to tell one street from the next. */
 const STREET_ZOOM = 15;
 
@@ -149,7 +152,11 @@ export default function LocationPicker({
 
   const useMyLocation = async () => {
     try {
-      pick(await geolocation.locate());
+      const fix = await geolocation.locate();
+      if (fix.accuracy !== undefined && fix.accuracy > WORST_ACCURACY_METRES) {
+        throw new Error('Your location is not exact enough. Click the map instead.');
+      }
+      pick(fix);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Your location is unavailable.';
       setProblem(message);

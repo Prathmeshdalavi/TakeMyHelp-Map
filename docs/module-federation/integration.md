@@ -22,16 +22,10 @@ The main application owns the contract: `docs/maps-api-contract.md` and
 
 ## Host dependencies
 
-The remote is not visible in the dashboard until the host repository has done all of this. None of it
-can be done from this repository.
+The dashboard's Cities and zones page renders `LocationPicker` and `ZoneMap`. Deploying still needs:
 
-- **A screen that uses `LocationPicker`.** The host has a `LocationField` wrapper, but no dashboard page
-  renders it yet, so one has to be added to an actual screen.
-- **A wrapper and a screen for `ZoneMap`.** The host has neither yet. Pass `boundaryGeoJson` in `zones`,
-  otherwise drawn boundaries appear as circles.
-- **Security policy.** The dashboard's Content-Security-Policy may need changes, which need the host
-  owner's approval. See [csp-for-host.md](../security/csp-for-host.md) and the host's
-  `docs/maps-integration-setup.md`.
+- **Security policy.** The Google Maps origins are added by the host's `CSP_*` settings; see
+  [csp-for-host.md](../security/csp-for-host.md) and the host's `docs/maps-integration-setup.md`.
 - **Proxy and build setting.** Deploy the remote behind the host's `/maps-remote/` proxy and build the
   dashboard with `VITE_MAPS_REMOTE_URL=/maps-remote/remoteEntry.js`. Follow the order in
   [the deployment guide](../deployment/README.md).
@@ -41,8 +35,11 @@ can be done from this repository.
 - **LocationPicker** is controlled by `value` / `onChange`. Selection: map click, marker drag, device
   location, or typed `latitude, longitude`. The service area of the point is read through
   `host.get('/admin/zones/lookup')`, falling back to `/zones/check`.
-- **ZoneMap** draws `zones` (GeoJSON boundary, otherwise a circle; inactive zones in grey) and reports
-  selection through `onSelectZone`. It is read-only because the contract has no editing callback.
+- **ZoneMap** draws `zones` (GeoJSON Polygon or MultiPolygon boundary, otherwise a circle; inactive zones
+  in grey) and reports selection through `onSelectZone`. With `boundaryDraft` and
+  `onBoundaryDraftChange` it also draws one outline: click to add a corner, drag to move, right click to
+  remove, plus **Undo last point** and **Clear points**. The host saves; the remote writes nothing.
+  A device position wider than 500 metres is not used by **LocationPicker**.
 - **onError** codes added by the remote (all `status: 0`): `MAP_NOT_CONFIGURED`, `MAP_LOAD_FAILED`,
   `LOCATION_UNAVAILABLE`. Host API errors are passed through unchanged.
 

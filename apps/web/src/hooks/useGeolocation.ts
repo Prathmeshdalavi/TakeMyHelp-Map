@@ -10,14 +10,14 @@ export function useGeolocation() {
   const [error, setError] = useState<MapsError | null>(null);
   const [position, setPosition] = useState<PositionFix | null>(null);
 
-  const locate = useCallback(async (): Promise<LatLng> => {
+  const locate = useCallback(async (): Promise<LatLng & { accuracy?: number }> => {
     setStatus('locating');
     setError(null);
     try {
       const fix = await getCurrentPosition();
       setPosition(fix);
       setStatus('granted');
-      return { lat: fix.lat, lng: fix.lng };
+      return { lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy };
     } catch (e) {
       const err = toMapsError(e, 'position-unavailable');
       setStatus('error');

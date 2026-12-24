@@ -1,6 +1,6 @@
 import { APIProvider } from '@vis.gl/react-google-maps';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ErrorState, MapsErrorBoundary } from '../components/ui';
+import { ErrorState, LoadingOverlay, MapsErrorBoundary } from '../components/ui';
 import type { MapsApiError } from './contract';
 
 const LIBRARIES = ['marker'];
@@ -25,6 +25,7 @@ export function MapShell({
   const key = (import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY ?? '').trim();
   const [failure, setFailure] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState(false);
   const report = useRef(onError);
   report.current = onError;
 
@@ -63,6 +64,8 @@ export function MapShell({
   // each run during a load adds another failure report. Both must keep their identity between renders.
   const scriptFailed = useCallback(() => fail('The Google Maps script failed to load.'), [fail]);
 
+  const scriptLoaded = useCallback(() => setLoaded(true), []);
+
   const [language = 'en', region] = locale.split('-');
 
   return (
@@ -92,8 +95,10 @@ export function MapShell({
               language={language}
               {...(region ? { region } : {})}
               onError={scriptFailed}
+              onLoad={scriptLoaded}
             >
               {map}
+              {!loaded && <LoadingOverlay />}
             </APIProvider>
           )}
         </div>

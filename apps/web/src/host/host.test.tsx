@@ -1,9 +1,9 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LatLng, MapsHostApi, MapsHostContext, ZoneShape } from './contract';
-import { parseCoordinates, parsePolygon, toServiceZone } from './geo';
+import { parseCoordinates, parsePolygons, toServiceZones } from './geo';
 import LocationPicker from './LocationPicker';
 import manifest, { contractVersion } from './manifest';
 import ZoneMap from './ZoneMap';
@@ -12,12 +12,19 @@ import ZoneMap from './ZoneMap';
 const maps = vi.hoisted(() => ({
   listeners: {} as Record<string, (e?: unknown) => void>,
   provider: {} as { apiKey?: string; libraries?: string[]; language?: string; region?: string },
-  shapes: [] as Array<{ options: Record<string, unknown>; click?: () => void; removed: boolean }>,
+  shapes: [] as Array<{
+    options: Record<string, unknown>;
+    click?: (e?: unknown) => void;
+    removed: boolean;
+    events: Record<string, (e?: unknown) => void>;
+    path: { points: Array<{ lat: number; lng: number }>; listeners: Record<string, () => void> };
+  }>,
   fitBounds: vi.fn(),
   panTo: vi.fn(),
   setZoom: vi.fn(),
   zoom: 4,
   fakeMap: null as unknown,
+  scriptPending: false,
 }));
 
 vi.mock('@vis.gl/react-google-maps', () => {
@@ -35,8 +42,11 @@ vi.mock('@vis.gl/react-google-maps', () => {
     },
   };
   return {
-    APIProvider: (props: { children: ReactNode } & typeof maps.provider) => {
+    APIProvider: (props: { children: ReactNode; onLoad?: () => void } & typeof maps.provider) => {
       Object.assign(maps.provider, props);
+      useEffect(() => {
+        if (!maps.scriptPending) props.onLoad?.();
+      }, []);
       return <>{props.children}</>;
     },
     Map: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
@@ -61,14 +71,32 @@ vi.mock('@vis.gl/react-google-maps', () => {
   };
 });
 
+class Path {
+  listeners: Record<string, () => void> = {};
+  constructor(public points: Array<{ lat: number; lng: number }>) {}
+  getArray() {
+    return this.points.map((p) => ({ lat: () => p.lat, lng: () => p.lng }));
+  }
+  addListener(name: string, fn: () => void) {
+    this.listeners[name] = fn;
+    return { remove: () => delete this.listeners[name] };
+  }
+}
+
 class Shape {
   record: (typeof maps.shapes)[number];
   constructor(options: Record<string, unknown>) {
-    this.record = { options, removed: false };
+    const paths = options['paths'] as Array<Array<{ lat: number; lng: number }>> | undefined;
+    this.record = { options, removed: false, events: {}, path: new Path([...(paths?.[0] ?? [])]) };
     maps.shapes.push(this.record);
   }
-  addListener(_: string, fn: () => void) {
-    this.record.click = fn;
+  getPath() {
+    return this.record.path;
+  }
+  addListener(name: string, fn: (e?: unknown) => void) {
+    this.record.events[name] = fn;
+    if (name === 'click') this.record.click = fn;
+    return { remove: () => delete this.record.events[name] };
   }
   setMap(map: unknown) {
     if (map === null) this.record.removed = true;
@@ -116,6 +144,7 @@ beforeEach(() => {
   maps.shapes.length = 0;
   maps.listeners = {};
   maps.zoom = 4;
+  maps.scriptPending = false;
   maps.setZoom.mockClear();
   vi.stubGlobal('google', {
     maps: {
@@ -149,6 +178,30 @@ describe('coordinate and boundary parsing', () => {
     expect(parseCoordinates('19.076')).toBeNull();
   });
 
+  it('draws every part of a MultiPolygon under the zone', () => {
+    const part = (lng: number) => [
+      [
+        [lng, 19],
+        [lng + 0.1, 19],
+        [lng, 19.1],
+        [lng, 19],
+      ],
+    ];
+    const shapes = toServiceZones({
+      id: 'm',
+      name: 'Two parts',
+      latitude: 19,
+      longitude: 72,
+      radiusKm: 4,
+      active: true,
+      boundaryGeoJson: JSON.stringify({ type: 'MultiPolygon', coordinates: [part(72), part(73)] }),
+    });
+    expect(shapes.map((z) => [z.id, z.kind])).toEqual([
+      ['m', 'polygon'],
+      ['m', 'polygon'],
+    ]);
+  });
+
   it('reads longitude-first GeoJSON with holes, and falls back to the circle when malformed', () => {
     const ring = [
       [72, 19],
@@ -157,10 +210,10 @@ describe('coordinate and boundary parsing', () => {
       [72, 19],
     ];
     const polygon = JSON.stringify({ type: 'Polygon', coordinates: [ring, ring] });
-    expect(parsePolygon(polygon)?.[0]?.[0]).toEqual({ lat: 19, lng: 72 });
-    expect(parsePolygon(polygon)).toHaveLength(2);
-    expect(parsePolygon('{not json')).toBeNull();
-    expect(parsePolygon(JSON.stringify({ type: 'Point', coordinates: [1, 2] }))).toBeNull();
+    expect(parsePolygons(polygon)?.[0]?.[0]?.[0]).toEqual({ lat: 19, lng: 72 });
+    expect(parsePolygons(polygon)?.[0]).toHaveLength(2);
+    expect(parsePolygons('{not json')).toBeNull();
+    expect(parsePolygons(JSON.stringify({ type: 'Point', coordinates: [1, 2] }))).toBeNull();
     const zone: ZoneShape = {
       id: 'z',
       name: 'Z',
@@ -170,8 +223,8 @@ describe('coordinate and boundary parsing', () => {
       active: true,
       boundaryGeoJson: 'broken',
     };
-    expect(toServiceZone(zone)).toMatchObject({ kind: 'circle', radiusKm: 4, muted: false });
-    expect(toServiceZone({ ...zone, boundaryGeoJson: polygon, active: false })).toMatchObject({
+    expect(toServiceZones(zone)[0]).toMatchObject({ kind: 'circle', radiusKm: 4, muted: false });
+    expect(toServiceZones({ ...zone, boundaryGeoJson: polygon, active: false })[0]).toMatchObject({
       kind: 'polygon',
       muted: true,
     });
@@ -286,6 +339,21 @@ describe('LocationPicker', () => {
     );
     await screen.findByText(/could not be checked/);
     expect(onError).toHaveBeenCalledWith({ status: 500, code: 'SERVER', message: 'down' });
+  });
+
+  it('refuses a device position that is kilometres wide', async () => {
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: {
+        getCurrentPosition: (ok: PositionCallback) =>
+          ok({ coords: { latitude: 19, longitude: 72, accuracy: 3000 } } as GeolocationPosition),
+      },
+    });
+    const onChange = vi.fn();
+    render(<Controlled onChange={onChange} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Use my location' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('not exact enough');
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('uses the device position, and reports a refusal', async () => {
@@ -422,6 +490,59 @@ describe('ZoneMap', () => {
     await userEvent.click(selected);
     expect(onSelectZone).toHaveBeenCalledWith(null);
     expect(host.get).not.toHaveBeenCalled();
+  });
+
+  const at = (lat: number, lng: number) => ({ latLng: { lat: () => lat, lng: () => lng } });
+  const corner = (latitude: number, longitude: number) => ({ latitude, longitude });
+
+  it('draws an outline: adds, drags and removes corners, and leaves saving to the host', async () => {
+    const onDraft = vi.fn();
+    const onSelectZone = vi.fn();
+    const draft = [corner(19, 72), corner(19.1, 72), corner(19.1, 72.1)];
+    render(
+      <ZoneMap
+        host={host}
+        context={context}
+        zones={zones}
+        selectedZoneId="a"
+        onSelectZone={onSelectZone}
+        boundaryDraft={draft}
+        onBoundaryDraftChange={onDraft}
+      />,
+    );
+    // The selected circle gives way to the editable draft.
+    const editable = maps.shapes.filter((s) => s.options['editable']);
+    expect(editable).toHaveLength(1);
+    expect(maps.shapes.some((s) => s.options['radius'] === 3000)).toBe(false);
+    const shape = editable[0]!;
+
+    act(() => maps.listeners['click']?.(at(19, 72.2)));
+    expect(onDraft).toHaveBeenLastCalledWith([...draft, corner(19, 72.2)]);
+    expect(onSelectZone).not.toHaveBeenCalled();
+
+    shape.path.points[0] = { lat: 19.05, lng: 72 };
+    act(() => shape.path.listeners['set_at']?.());
+    expect(onDraft).toHaveBeenLastCalledWith([corner(19.05, 72), draft[1], draft[2]]);
+
+    shape.path.points[0] = { lat: 19, lng: 72 };
+    act(() => shape.events['contextmenu']?.({ vertex: 1 }));
+    expect(onDraft).toHaveBeenLastCalledWith([draft[0], draft[2]]);
+
+    onDraft.mockClear();
+    act(() => shape.events['click']?.({ vertex: 0, ...at(19, 72) }));
+    expect(onDraft).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Undo last point' }));
+    expect(onDraft).toHaveBeenLastCalledWith([draft[0], draft[1]]);
+    await userEvent.click(screen.getByRole('button', { name: 'Clear points' }));
+    expect(onDraft).toHaveBeenLastCalledWith([]);
+    expect(host.get).not.toHaveBeenCalled();
+  });
+
+  it('shows loading until the Google script has arrived', () => {
+    maps.scriptPending = true;
+    render(<ZoneMap host={host} context={context} zones={zones} />);
+    expect(screen.getByText('Loading map…')).toBeInTheDocument();
   });
 
   it('has an empty state', () => {

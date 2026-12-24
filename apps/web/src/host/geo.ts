@@ -17,33 +17,43 @@ export function parseCoordinates(text: string): MapPoint | null {
   return isValidLatLng(point) ? point : null;
 }
 
-/** Rings of a GeoJSON Polygon string (longitude first). Null when missing or malformed. */
-export function parsePolygon(geojson: string | null | undefined): MapPoint[][] | null {
+/**
+ * The parts of a GeoJSON Polygon or MultiPolygon string (longitude first), each as its rings. Null
+ * when missing or malformed.
+ */
+export function parsePolygons(geojson: string | null | undefined): MapPoint[][][] | null {
   if (!geojson) return null;
   try {
     const parsed = JSON.parse(geojson) as { type?: unknown; coordinates?: unknown };
-    if (parsed.type !== 'Polygon' || !Array.isArray(parsed.coordinates)) return null;
-    const rings = parsed.coordinates.map((ring) =>
-      (ring as unknown[]).map((pair) => {
-        const [lng, lat] = pair as [number, number];
-        return { lat, lng };
-      }),
+    if (parsed.type !== 'Polygon' && parsed.type !== 'MultiPolygon') return null;
+    const parts = (
+      parsed.type === 'Polygon' ? [parsed.coordinates] : parsed.coordinates
+    ) as unknown[][][];
+    const polygons = parts.map((part) =>
+      part.map((ring) =>
+        ring.map((pair) => {
+          const [lng, lat] = pair as [number, number];
+          return { lat, lng };
+        }),
+      ),
     );
-    return rings.length > 0 && rings.every((r) => r.length >= 3 && r.every(isValidLatLng))
-      ? rings
-      : null;
+    const usable = (rings: MapPoint[][]) =>
+      rings.length > 0 && rings.every((r) => r.length >= 3 && r.every(isValidLatLng));
+    return polygons.length > 0 && polygons.every(usable) ? polygons : null;
   } catch {
     return null;
   }
 }
 
-/** A drawn boundary replaces the circle, matching the backend's rule. */
-export function toServiceZone(zone: ZoneShape): ServiceZone {
+/**
+ * The shapes of one zone, all under its id. A drawn boundary replaces the circle, matching the
+ * backend's rule.
+ */
+export function toServiceZones(zone: ZoneShape): ServiceZone[] {
   const base = { id: zone.id, name: zone.name, muted: !zone.active };
-  const rings = parsePolygon(zone.boundaryGeoJson);
-  if (rings) {
-    const [path = [], ...holes] = rings;
-    return { ...base, kind: 'polygon', path, holes };
+  const polygons = parsePolygons(zone.boundaryGeoJson);
+  if (polygons) {
+    return polygons.map(([path = [], ...holes]) => ({ ...base, kind: 'polygon', path, holes }));
   }
-  return { ...base, kind: 'circle', center: toPoint(zone), radiusKm: zone.radiusKm };
+  return [{ ...base, kind: 'circle', center: toPoint(zone), radiusKm: zone.radiusKm }];
 }

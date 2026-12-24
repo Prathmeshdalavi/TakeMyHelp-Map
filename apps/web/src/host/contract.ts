@@ -15,7 +15,7 @@ export interface ZoneShape extends LatLng {
   name: string;
   radiusKm: number;
   active: boolean;
-  /** GeoJSON Polygon string, longitude first. */
+  /** GeoJSON Polygon or MultiPolygon string, longitude first. */
   boundaryGeoJson?: string | null;
 }
 
@@ -57,4 +57,7 @@ export interface ZoneMapProps extends MapsHostProps {
   zones: readonly ZoneShape[];
   selectedZoneId?: string | null;
   onSelectZone?: (zoneId: string | null) => void;
+  /** With onBoundaryDraftChange: the outline being drawn for the selected zone, unclosed. */
+  boundaryDraft?: readonly LatLng[] | null;
+  onBoundaryDraftChange?: (path: LatLng[]) => void;
 }
