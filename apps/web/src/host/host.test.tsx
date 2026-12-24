@@ -94,7 +94,7 @@ function Controlled({
   host?: MapsHostApi;
   disabled?: boolean;
   initial?: LatLng | null;
-  onChange?: (v: LatLng) => void;
+  onChange?: (v: LatLng | null) => void;
 }) {
   const [value, setValue] = useState<LatLng | null>(initial);
   return (

@@ -49,7 +49,7 @@ export interface MapsHostProps {
 
 export interface LocationPickerProps extends MapsHostProps {
   value: LatLng | null;
-  onChange: (value: LatLng) => void;
+  onChange: (value: LatLng | null) => void;
   disabled?: boolean;
 }
 
