@@ -18,6 +18,8 @@ env:
   MAPS_CI_BUILD: 'true'
   VITE_GOOGLE_MAPS_BROWSER_KEY: ci-build-only
   VITE_GOOGLE_MAPS_MAP_ID: ci-build-only
+  # The main app's branch that holds the current host contract. Move to main once its PR #6 is merged.
+  HOST_APP_REF: integration/milestone-4
 
 jobs:
   validate:
@@ -43,7 +45,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Prathmeshdalavi/TakeMyHelp
-          ref: feature/maps-module-integration
+          ref: ${{ env.HOST_APP_REF }}
           path: .host-app
           sparse-checkout: admin-web/src/features/maps
           persist-credentials: false
@@ -92,7 +94,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Prathmeshdalavi/TakeMyHelp
-          ref: feature/maps-module-integration
+          ref: ${{ env.HOST_APP_REF }}
           path: .host-app
           sparse-checkout: mobile/packages/takemyhelp_maps_host
           persist-credentials: false
