@@ -25,6 +25,7 @@ class TmhLocationPicker extends StatefulWidget {
     this.onAddress,
     this.onError,
     this.onOpenSettings,
+    this.onOpenLocationSettings,
     this.surfaceBuilder,
   });
 
@@ -44,8 +45,12 @@ class TmhLocationPicker extends StatefulWidget {
   final ValueChanged<String>? onAddress;
   final ValueChanged<MapsApiException>? onError;
 
-  /// Opens the phone's settings when location is blocked.
+  /// Opens the app's settings, when location is blocked or only approximate location is allowed.
   final Future<void> Function()? onOpenSettings;
+
+  /// Opens the phone's location switch when location is turned off. Offered only for a
+  /// [LocationException] with [LocationFailure.serviceDisabled].
+  final Future<void> Function()? onOpenLocationSettings;
   final MapSurfaceBuilder? surfaceBuilder;
 
   @override
@@ -221,13 +226,23 @@ class _TmhLocationPickerState extends State<TmhLocationPicker> {
                             : 'Use my current location',
                       ),
                     ),
-                    if (problem?.failure == LocationFailure.deniedForever)
+                    if (problem?.failure == LocationFailure.deniedForever ||
+                        problem?.failure == LocationFailure.reducedAccuracy)
                       TextButton(
                         onPressed: () async {
                           await (widget.onOpenSettings?.call() ??
                               const DeviceLocationService().openSettings());
                         },
                         child: const Text('Open settings'),
+                      ),
+                    if (problem?.failure == LocationFailure.serviceDisabled)
+                      TextButton(
+                        onPressed: () async {
+                          await (widget.onOpenLocationSettings?.call() ??
+                              const DeviceLocationService()
+                                  .openLocationSettings());
+                        },
+                        child: const Text('Turn on location'),
                       ),
                   ],
                 ),

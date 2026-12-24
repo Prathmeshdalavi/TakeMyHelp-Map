@@ -155,6 +155,74 @@ void main() {
       await tester.pumpWidget(app(const SizedBox()));
     });
 
+    testWidgets('approximate permission explains itself and offers settings', (
+      tester,
+    ) async {
+      var settings = 0;
+      final chosen = <LatLng>[];
+      final surface = FakeSurface();
+      await tester.pumpWidget(
+        app(
+          TmhLocationPicker(
+            host: FakeHost(),
+            onChanged: chosen.add,
+            locate: () async => throw const LocationException(
+              LocationFailure.reducedAccuracy,
+              'Only your approximate location is allowed.',
+            ),
+            onOpenSettings: () async => settings++,
+            surfaceBuilder: surface.build,
+          ),
+        ),
+      );
+      surface.ready();
+      await tester.tap(find.text('Use my current location'));
+      await tester.pump();
+      expect(
+        find.text('Only your approximate location is allowed.'),
+        findsOneWidget,
+      );
+      expect(find.text('Turn on location'), findsNothing);
+      expect(settings, 0);
+      await tester.tap(find.text('Open settings'));
+      expect(settings, 1);
+      // The map stays usable: a tap chooses the place and clears the message.
+      surface.config!.onTap!(const LatLng(19.05, 72.84));
+      await tester.pumpAndSettle();
+      expect(chosen, [const LatLng(19.05, 72.84)]);
+      expect(find.text('Open settings'), findsNothing);
+      await tester.pumpWidget(app(const SizedBox()));
+    });
+
+    testWidgets('location turned off offers the switch, not app settings', (
+      tester,
+    ) async {
+      var location = 0;
+      var appSettings = 0;
+      await tester.pumpWidget(
+        app(
+          TmhLocationPicker(
+            host: FakeHost(),
+            onChanged: (_) {},
+            locate: () async => throw const LocationException(
+              LocationFailure.serviceDisabled,
+              'Turn on location and try again.',
+            ),
+            onOpenSettings: () async => appSettings++,
+            onOpenLocationSettings: () async => location++,
+            surfaceBuilder: (_, _) => const SizedBox(),
+          ),
+        ),
+      );
+      expect(find.text('Turn on location'), findsNothing);
+      await tester.tap(find.text('Use my current location'));
+      await tester.pump();
+      expect(find.text('Open settings'), findsNothing);
+      await tester.tap(find.text('Turn on location'));
+      expect((location, appSettings), (1, 0));
+      await tester.pumpWidget(app(const SizedBox()));
+    });
+
     testWidgets('starts at the app value, and takes a new one after a reset', (
       tester,
     ) async {

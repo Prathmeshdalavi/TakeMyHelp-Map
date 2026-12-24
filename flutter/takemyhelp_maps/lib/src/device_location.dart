@@ -13,6 +13,9 @@ enum LocationFailure {
   deniedForever,
   inaccurate,
   unavailable,
+
+  /// Only the approximate location is allowed. Unlike [inaccurate], the settings can fix this.
+  reducedAccuracy,
 }
 
 /// A failure to read the position, with words the user can act on.
@@ -37,6 +40,11 @@ class LocationPlatform {
   Future<Position> currentPosition(LocationSettings settings) =>
       Geolocator.getCurrentPosition(locationSettings: settings);
   Future<bool> openAppSettings() => Geolocator.openAppSettings();
+
+  /// Reads which permission was given. Asks the user nothing.
+  Future<LocationAccuracyStatus> accuracyStatus() =>
+      Geolocator.getLocationAccuracy();
+  Future<bool> openLocationSettings() => Geolocator.openLocationSettings();
 }
 
 /// One permission-aware position fix, while the app is in use. No background access, no tracking.
@@ -75,6 +83,15 @@ class DeviceLocationService {
           'Location permission was not given.',
         );
       }
+      // An approximate reading is kilometres wide, so it could never pass the check below. Saying so
+      // now also avoids waiting for a fix that may not arrive. Precise location is not requested again.
+      if (await _isApproximateOnly()) {
+        throw const LocationException(
+          LocationFailure.reducedAccuracy,
+          'Only your approximate location is allowed, which cannot tell whether we serve your '
+          'address. Allow precise location in settings, or tap your place on the map.',
+        );
+      }
       final position = await _platform.currentPosition(_settings());
       if (position.accuracy > worstAccuracyMetres) {
         throw const LocationException(
@@ -96,6 +113,19 @@ class DeviceLocationService {
   }
 
   Future<bool> openSettings() => _platform.openAppSettings();
+
+  // Where the platform cannot say, the reading's own accuracy still decides.
+  Future<bool> _isApproximateOnly() async {
+    try {
+      return await _platform.accuracyStatus() == LocationAccuracyStatus.reduced;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// The phone's location (GPS) switch, for [LocationFailure.serviceDisabled]. iOS has no public way
+  /// to it and opens the app's own settings instead.
+  Future<bool> openLocationSettings() => _platform.openLocationSettings();
 
   // Android uses the phone's own location service: Google's would first ask the user to accept
   // its "Location Accuracy" terms and gives nothing to one who declines.

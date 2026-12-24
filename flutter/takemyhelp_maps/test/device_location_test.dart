@@ -11,7 +11,21 @@ class FakePlatform extends LocationPlatform {
     this.latitude = 19,
     this.accuracy = 10,
     this.failure,
+    this.approximate = false,
+    this.accuracyUnknown = false,
   });
+
+  final bool approximate;
+  final bool accuracyUnknown;
+  int reads = 0;
+
+  @override
+  Future<LocationAccuracyStatus> accuracyStatus() async {
+    if (accuracyUnknown) throw Exception('unsupported');
+    return approximate
+        ? LocationAccuracyStatus.reduced
+        : LocationAccuracyStatus.precise;
+  }
 
   final bool enabled;
   final LocationPermission permission;
@@ -20,6 +34,20 @@ class FakePlatform extends LocationPlatform {
   final double accuracy;
   final Object? failure;
   int requests = 0;
+  final opened = <String>[];
+
+  @override
+  Future<bool> openAppSettings() async {
+    opened.add('app');
+    return true;
+  }
+
+  @override
+  Future<bool> openLocationSettings() async {
+    opened.add('location');
+    return true;
+  }
+
   LocationSettings? settings;
 
   @override
@@ -34,6 +62,7 @@ class FakePlatform extends LocationPlatform {
 
   @override
   Future<Position> currentPosition(LocationSettings value) async {
+    reads++;
     settings = value;
     if (failure != null) throw failure!;
     return Position(
@@ -71,6 +100,42 @@ void main() {
       expect(undecided.requests, 1);
     },
   );
+
+  test('opens the app settings and the location switch separately', () async {
+    final platform = FakePlatform();
+    final service = DeviceLocationService(platform);
+    await service.openSettings();
+    await service.openLocationSettings();
+    expect(platform.opened, ['app', 'location']);
+  });
+
+  test(
+    'approximate permission is reported at once, without asking again',
+    () async {
+      for (final platform in [
+        // Already allowed, and allowed as approximate in the dialog just shown.
+        FakePlatform(approximate: true),
+        FakePlatform(approximate: true, permission: LocationPermission.denied),
+      ]) {
+        await expectLater(
+          DeviceLocationService(platform).locate(),
+          fails(LocationFailure.reducedAccuracy),
+        );
+        expect(platform.reads, 0);
+        expect(
+          platform.requests,
+          platform.permission == LocationPermission.denied ? 1 : 0,
+        );
+        expect(platform.opened, isEmpty);
+      }
+    },
+  );
+
+  test('reads the position when the accuracy cannot be queried', () async {
+    final platform = FakePlatform(accuracyUnknown: true);
+    await DeviceLocationService(platform).locate();
+    expect(platform.reads, 1);
+  });
 
   test('names each way of failing', () async {
     final cases = {

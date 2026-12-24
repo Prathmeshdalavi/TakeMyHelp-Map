@@ -78,6 +78,12 @@ from a gitignored `xcconfig` through `Info.plist` (see `example/ios`). The maps 
 **worker app declares none** on either platform: add the Android coarse and fine location permissions and
 `NSLocationWhenInUseUsageDescription` first. No background permission is needed.
 
+**Location turned off.** The picker offers **Turn on location**, which opens the phone's location switch.
+Pass `onOpenLocationSettings` to do it the app's own way. It is separate from `onOpenSettings` (the app's
+permissions, for a blocked permission), and appears only for a `LocationException` with
+`LocationFailure.serviceDisabled`, so a custom `locate` must throw that to get it. iOS has no public way to
+the switch and opens the app's settings instead (not tried on a device).
+
 ## Google Cloud keys
 
 |                         | Android key               | iOS key               |
@@ -96,10 +102,45 @@ from a gitignored `xcconfig` through `Info.plist` (see `example/ios`). The maps 
 **Verified** on a Windows PC: unit and widget tests with a fake map, the customer app's tests with the
 package added, Android debug builds, and that a placeholder key value reaches the merged manifest.
 
-**Not verified** on any device: map tiles, gestures, the location permission dialogs, release builds,
-anything on iOS, and what happens with a missing, wrong or wrongly restricted key. Expect no map in
-those key cases, possibly a crash rather than a blank view, and check each one before release. The plugin
-gives the package no error to show for a rejected key.
+**Verified on one Android phone** (moto g06 power, Android 15, debug build): map tiles, tap, marker
+drag, zoom, pan, precise location, denied and blocked permission, location turned off, and refusal of a key
+used with the wrong package or signature.
+
+**Not verified:** release builds, other phones and anything on iOS.
+
+### A refused key cannot be detected
+
+With a key Google refuses, Android shows a blank map with the Google logo and no error. Measured with the
+native SDK on the phone above:
+
+| Case                            | Map ready | Map loaded       |
+| ------------------------------- | --------- | ---------------- |
+| Correct key, online             | yes       | after about 6 s  |
+| Refused key, online             | yes       | never            |
+| Correct key, offline            | yes       | never            |
+| Refused key, offline            | yes       | never            |
+| Correct key, network after 22 s | yes       | after about 30 s |
+
+"Ready" fires even for a refused key, so `loadTimeout` never catches it. "Loaded" is not exposed by the
+`google_maps_flutter` plugin, and would not help: offline, a correct and a refused key give the same events
+and the same picture, so any time limit would call a slow network a bad key.
+
+**Release check (required).** Install the signed release build on a phone with no earlier copy of the app,
+with a working network, and confirm that street names are drawn. Repeat after any change of key, package
+name or signing certificate. When refused, Google's SDK writes the full key to the phone's log: do not share
+raw logs or bug reports from such a build.
+
+### Approximate location
+
+An approximate reading (Android's "Approximate", or "Precise Location" off on iOS) is kilometres wide, too
+wide to tell whether an address is served. `DeviceLocationService` reads which permission was given and,
+when it is approximate only, fails at once with `LocationFailure.reducedAccuracy`. The picker explains why
+and offers **Open settings** (`onOpenSettings`); tapping the map still works. It does not request precise
+location again: the user decides. After changing the setting, the user taps **Use my current location**
+again.
+
+This applies to the default `locate`. An app passing its own must throw `reducedAccuracy` itself to get the
+same message. `LocationFailure` has this new value, so an exhaustive `switch` over it needs a new case.
 
 ## Limits
 
