@@ -130,6 +130,28 @@ void main() {
       },
     );
 
+    testWidgets('opens at the starting point without selecting it', (
+      tester,
+    ) async {
+      final surface = FakeSurface();
+      final chosen = <LatLng>[];
+      await tester.pumpWidget(
+        app(
+          TmhLocationPicker(
+            host: FakeHost(),
+            onChanged: chosen.add,
+            initialCenter: const LatLng(18.52, 73.85),
+            surfaceBuilder: surface.build,
+          ),
+        ),
+      );
+      surface.ready();
+      await tester.pump();
+      expect(surface.config!.initialCenter, const LatLng(18.52, 73.85));
+      expect(surface.config!.markers, isEmpty);
+      expect(chosen, isEmpty);
+    });
+
     testWidgets('a blocked permission offers the settings', (tester) async {
       var opened = false;
       await tester.pumpWidget(

@@ -19,6 +19,7 @@ class TmhLocationPicker extends StatefulWidget {
     required this.host,
     required this.onChanged,
     this.value,
+    this.initialCenter,
     this.enabled = true,
     this.locate,
     this.addressResolver,
@@ -35,6 +36,10 @@ class TmhLocationPicker extends StatefulWidget {
   /// The point already chosen, if any. The app owns it: a new value moves the pin and the camera, and
   /// null or an invalid point clears the selection. A value that did not change is not re-applied.
   final LatLng? value;
+
+  /// Where the map opens while there is no [value], for example the middle of the served city. It
+  /// is never selected or reported.
+  final LatLng? initialCenter;
   final bool enabled;
 
   /// The app's own way to read the position. Defaults to [DeviceLocationService].
@@ -168,7 +173,10 @@ class _TmhLocationPickerState extends State<TmhLocationPicker> {
       children: [
         Expanded(
           child: TmhMapView(
-            initialCenter: _usable(widget.value) ?? TmhMapView.defaultCenter,
+            initialCenter:
+                _usable(widget.value) ??
+                _usable(widget.initialCenter) ??
+                TmhMapView.defaultCenter,
             markers: _markers,
             camera: _camera,
             onTap: widget.enabled ? _choose : null,
