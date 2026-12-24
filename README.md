@@ -2,7 +2,8 @@
 
 Premium, fast and accurate location experience for the TakeMyHelp home-services platform: address search, pin selection, nearby workers (3 km, expandable to 5 km), live tracking, routes and ETA.
 
-> **Status:** Phase 0 - folder structure and root configuration only. No map features are implemented yet.
+> **Status:** version 1 of the host contract is implemented: the React remote (`apps/web`) and the Flutter package
+> (`flutter/takemyhelp_maps`). Address search, routes, ETA and live tracking of workers are not built.
 
 ## Principles
 
@@ -17,7 +18,7 @@ Premium, fast and accurate location experience for the TakeMyHelp home-services 
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `apps/`              | Deployable apps: `web`, `playground`                                                                                                                   |
 | `packages/`          | Reusable libraries (map-core, map-components, map-config, map-types, map-utils, geo-utils, location-engine, routing-engine, places-engine, api-client) |
-| `integrations/`      | Spring Boot contract/module, Flutter customer and worker kits                                                                                          |
+| `flutter/`           | The Flutter package the apps use, its example app, and a mirror of the host contract                                                                   |
 | `infrastructure/`    | Docker, PostgreSQL, PostGIS, Redis, Nginx, monitoring, deployment templates                                                                            |
 | `config/`            | Non-secret per-environment templates                                                                                                                   |
 | `docs/`              | Architecture, Google Maps, API, PostGIS, Redis, WebSocket, Flutter, security, deployment                                                               |

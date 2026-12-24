@@ -1,7 +1,9 @@
 # Content-Security-Policy changes for host approval
 
-**Status: proposal. Nothing here is applied, and this repository cannot apply it.** The policy belongs to
-the dashboard (`admin-web/security-headers.ts` and `nginx.conf.template`). Not yet tested with a real key.
+**Status:** the policy belongs to the dashboard (`admin-web/security-headers.ts`, `nginx.conf.template` and the
+`CSP_*` settings in its `docs/maps-integration-setup.md`). Loading the script under it has been tried with the real
+remote: it needed `data:` in `connect-src`, now added. No key allowed the test address, so drawn tiles, labels and
+Advanced Markers have **not** been checked under it.
 
 Source: [Google's Maps JavaScript CSP guide](https://developers.google.com/maps/documentation/javascript/content-security-policy).
 Re-read it before applying.
@@ -9,16 +11,16 @@ Re-read it before applying.
 | Directive     | Host's `GOOGLE_MAPS_CSP` today               | Google's guide additionally lists                                                     |
 | ------------- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `script-src`  | `maps.googleapis.com`                        | `'unsafe-eval'`, `blob:`, wider `*.googleapis.com`, `*.gstatic.com`, `*.google.com`   |
-| `connect-src` | `maps.googleapis.com`                        | `https://*.googleapis.com`, `*.google.com`, `https://*.gstatic.com`, `data:`, `blob:` |
+| `connect-src` | `maps.googleapis.com`, gstatic, `data:`      | `https://*.googleapis.com`, `*.google.com`, `https://*.gstatic.com`, `data:`, `blob:` |
 | `img-src`     | gstatic, googleapis, ggpht                   | `*.google.com`, `*.googleusercontent.com`                                             |
 | `frame-src`   | not set (falls back to `default-src 'self'`) | `*.google.com`                                                                        |
 | `worker-src`  | `blob:`                                      | `blob:`                                                                               |
 
 ## Referrer policy (needed for a restricted key)
 
-The dashboard sends `Referrer-Policy: no-referrer`. A browser key restricted by HTTP referrer, as it must be,
-is then expected to be refused. `strict-origin-when-cross-origin` sends only the origin to other sites and
-would be enough. Not yet tested with a real key.
+The dashboard sends `Referrer-Policy: no-referrer` by default, under which a referrer-restricted browser key is
+refused. A deployment with maps sets `CSP_REFERRER_POLICY=strict-origin-when-cross-origin`, which sends only the
+origin to other sites.
 
 ## Recommendation
 

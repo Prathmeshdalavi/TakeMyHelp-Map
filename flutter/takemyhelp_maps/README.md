@@ -10,6 +10,7 @@ owned by the main application: `docs/maps-api-contract.md` in `helper-app`.
 | `TmhMapView`                     | Map with markers, zoom buttons, loading and error states         |
 | `TmhLocationPicker`              | Tap, drag or current location; shows whether the point is served |
 | `LocationPickerController`       | The picker's state, usable without the widget                    |
+| `initialCenter` on the picker    | Where the map opens when nothing is selected yet                 |
 | `MarkerController`, `MapsMarker` | Add, update and remove pins                                      |
 | `MapsCameraController`           | Move, zoom, fit; skips moves that change nothing                 |
 | `DeviceLocationService`          | One permission-aware position fix, while in use only             |
@@ -74,9 +75,9 @@ own guide uses its Secrets Gradle Plugin for this; either keeps the key out of G
 **4. iOS key.** Call `GMSServices.provideAPIKey` in `AppDelegate` before any map is created, reading the key
 from a gitignored `xcconfig` through `Info.plist` (see `example/ios`). The maps plugin needs iOS 15.0.
 
-**5. Location permission.** Needed for "Use my current location". The customer app already declares it. The
-**worker app declares none** on either platform: add the Android coarse and fine location permissions and
-`NSLocationWhenInUseUsageDescription` first. No background permission is needed.
+**5. Location permission.** Needed for "Use my current location". The customer and worker apps already declare it;
+another app adds the Android coarse and fine location permissions and `NSLocationWhenInUseUsageDescription`.
+The picker needs no background permission.
 
 **Location turned off.** The picker offers **Turn on location**, which opens the phone's location switch.
 Pass `onOpenLocationSettings` to do it the app's own way. It is separate from `onOpenSettings` (the app's
