@@ -24,7 +24,13 @@ Made by the owner after Phase 0 (2026-12-26):
 | [flutter/tracking-ui-spec.md](flutter/tracking-ui-spec.md)                         | Design tokens, screen, sheet, movement, camera, states, phone sizes     |
 | [design/tracking-mockups.html](design/tracking-mockups.html)                       | Drawn mock-ups of the main states                                       |
 | [flutter/tracking-architecture.md](flutter/tracking-architecture.md)               | Package choice, layout, data boundary, components, Google configuration |
-| [flutter/tracking-integration-handoff.md](flutter/tracking-integration-handoff.md) | Future use in the customer app                                          |
+| [flutter/tracking-integration-handoff.md](flutter/tracking-integration-handoff.md) | Replaced by the integration guide                                       |
+| [flutter/tracking-integration-guide.md](flutter/tracking-integration-guide.md)     | Phase 7: public API and integration guide                               |
+
+## Not approved
+
+Customer-visible live worker coordinates are **not approved**. The tracking screen has run with mock data only. Blockers and
+open decisions: [integration guide](flutter/tracking-integration-guide.md), sections 1, 2 and 11.
 
 ## Phases
 
@@ -37,7 +43,7 @@ Made by the owner after Phase 0 (2026-12-26):
 | 4. Movement and camera     | Scripted mock journey, marker motion, following and free camera, fault scenarios                  | **Code and tests complete** (2026-12-26). Open: check by hand on a device                              |
 | 5. Polish                  | Transitions, reduced motion, text scale, the five phone sizes, performance                        | **Code and tests complete** (2026-12-26). Frame timing recorded in Phase 6                             |
 | 6. Verification            | Full test run, device checklist, existing React checks re-run                                     | Android verified on one phone (2026-12-26), see flutter/tracking-phase6-test-report.md. iOS not run    |
-| 7. Handoff                 | Final public API and integration guide                                                            | Reviewed                                                                                               |
+| 7. Handoff                 | Final public API and integration guide                                                            | Written and corrected (2026-12-26), awaiting approval. Live location sharing **not approved**          |
 
 ## Needed from the owner
 
