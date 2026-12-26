@@ -14,8 +14,8 @@ class MarkerIcons {
   final gm.BitmapDescriptor helperStale;
   final gm.BitmapDescriptor home;
 
-  static const Size helperSize = Size(48, 48);
-  static const Size homeSize = Size(36, 46);
+  static const Size helperSize = Size(44, 44);
+  static const Size homeSize = Size(32, 42);
 
   static Future<MarkerIcons> draw(TrackingTheme theme, double ratio) async {
     Future<gm.BitmapDescriptor> icon(
@@ -50,17 +50,18 @@ class MarkerIcons {
     );
   }
 
+  // Both shapes are the mock-up's, moved to start at the top left.
   static void paintHelper(Canvas canvas, TrackingTheme theme, Color fill) {
-    const centre = Offset(24, 24);
-    canvas.drawCircle(centre, 23, Paint()..color = theme.surface);
-    canvas.drawCircle(centre, 19, Paint()..color = fill);
+    const centre = Offset(22, 22);
+    canvas.drawCircle(centre, 22, Paint()..color = theme.surface);
+    canvas.drawCircle(centre, 18, Paint()..color = fill);
     // Points north; the map turns the marker to the direction of travel.
     canvas.drawPath(
       Path()
-        ..moveTo(24, 13)
-        ..lineTo(32, 32)
-        ..lineTo(24, 28)
-        ..lineTo(16, 32)
+        ..moveTo(22, 12)
+        ..lineTo(29, 29)
+        ..lineTo(22, 25)
+        ..lineTo(15, 29)
         ..close(),
       Paint()..color = theme.ink,
     );
@@ -69,22 +70,20 @@ class MarkerIcons {
   static void paintHome(Canvas canvas, TrackingTheme theme) {
     canvas.drawPath(
       Path()
-        ..moveTo(18, 46)
-        ..cubicTo(12, 35, 1, 29, 1, 18)
-        ..arcToPoint(const Offset(35, 18), radius: const Radius.circular(17))
-        ..cubicTo(35, 29, 24, 35, 18, 46)
+        ..moveTo(16, 42)
+        ..cubicTo(10, 32, 1, 26, 1, 16)
+        ..arcToPoint(const Offset(31, 16), radius: const Radius.circular(15))
+        ..cubicTo(31, 26, 22, 32, 16, 42)
         ..close(),
       Paint()..color = theme.ink,
     );
     canvas.drawPath(
       Path()
-        ..moveTo(9, 18)
-        ..lineTo(18, 10)
-        ..lineTo(27, 18)
-        ..lineTo(24, 18)
-        ..lineTo(24, 26)
-        ..lineTo(12, 26)
-        ..lineTo(12, 18)
+        ..moveTo(9, 15)
+        ..lineTo(16, 9)
+        ..lineTo(23, 15)
+        ..lineTo(23, 22)
+        ..lineTo(9, 22)
         ..close(),
       Paint()..color = theme.surface,
     );

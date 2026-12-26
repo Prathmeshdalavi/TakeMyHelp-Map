@@ -14,6 +14,8 @@ Made by the owner after Phase 0 (2026-12-26):
 - Tracking data is mocked. No backend, live GPS, WebSocket, booking, payment, sign-in or worker app work.
 - The main customer app is not modified.
 - Colours: `#FF6200`, `#111111`, `#FFFFFF`.
+- [design/tracking-mockups.html](design/tracking-mockups.html) is the authoritative visual reference; see
+  [design/tracking-mockup-conformance.md](design/tracking-mockup-conformance.md).
 
 ## Phase 1 documents
 
@@ -32,7 +34,7 @@ Made by the owner after Phase 0 (2026-12-26):
 | 1. Design and architecture | The four documents above                                                                          | **Approved** (2026-12-26)                                                                              |
 | 2. Foundation              | Package scaffold, models, `TrackingSource`, state and freshness rules, theme, mock source, CI job | **Complete** (2026-12-26), run locally; CI not yet run                                                 |
 | 3. Screen                  | Map surface, markers, route, status card, sheet, controls, every state                            | **Code and widget tests complete** (2026-12-26). Open: Android build and a real map, waiting for a key |
-| 4. Movement and camera     | Scripted mock journey, marker motion, following and free camera, fault scenarios                  | Tests show no camera call in free mode across updates; checked by hand on a device                     |
+| 4. Movement and camera     | Scripted mock journey, marker motion, following and free camera, fault scenarios                  | **Code and tests complete** (2026-12-26). Open: check by hand on a device                              |
 | 5. Polish                  | Transitions, reduced motion, text scale, the five phone sizes, performance                        | Layout tests at each size; frame timing measured in profile mode                                       |
 | 6. Verification            | Full test run, device checklist, existing React checks re-run                                     | Results recorded from actual runs; anything untested listed                                            |
 | 7. Handoff                 | Final public API and integration guide                                                            | Reviewed                                                                                               |

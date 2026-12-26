@@ -11,7 +11,6 @@ class StatusCard extends StatelessWidget {
     super.key,
     required this.theme,
     required this.state,
-    required this.compact,
     required this.canCall,
     required this.onRetry,
     this.onViewBooking,
@@ -20,8 +19,6 @@ class StatusCard extends StatelessWidget {
   final TrackingTheme theme;
   final TrackingViewState state;
 
-  /// Short screens put the arrival time and distance on one line.
-  final bool compact;
   final bool canCall;
   final VoidCallback onRetry;
   final VoidCallback? onViewBooking;
@@ -39,6 +36,7 @@ class StatusCard extends StatelessWidget {
             label: 'Loading tracking',
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Placeholder(theme: theme, widthFactor: 0.6),
                 Placeholder(theme: theme, widthFactor: 0.35, height: 28),
@@ -47,18 +45,23 @@ class StatusCard extends StatelessWidget {
           ),
         );
       case TrackingPhase.arrived:
-        return TrackingCard(
+        final banner = TrackingCard(
           theme: theme,
           gradient: true,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _headline('$name has arrived', size: 22),
+              _headline('$name has arrived', size: 20),
               if (onViewBooking != null)
-                _textButton('View booking', onViewBooking!),
+                const Text('View booking ›', style: TextStyle(fontSize: 14)),
             ],
           ),
+        );
+        if (onViewBooking == null) return banner;
+        return Semantics(
+          button: true,
+          child: GestureDetector(onTap: onViewBooking, child: banner),
         );
       case TrackingPhase.waitingForLocation:
         return _plain(
@@ -103,8 +106,10 @@ class StatusCard extends StatelessWidget {
     final age = minutes == null
         ? null
         : formatAge(minutes, live: state.phase != TrackingPhase.stale);
+    // Without a connection the distance is left out, as in the mock-up.
     final detail = [
-      if (meters != null) formatDistance(meters),
+      if (meters != null && state.phase != TrackingPhase.networkLost)
+        formatDistance(meters),
       ?age,
     ].join(' · ');
 
@@ -124,7 +129,7 @@ class StatusCard extends StatelessWidget {
             Text(
               arrival,
               style: TextStyle(
-                fontSize: compact ? 24 : 32,
+                fontSize: 30,
                 height: 1.2,
                 fontWeight: FontWeight.w700,
               ),
@@ -141,7 +146,7 @@ class StatusCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _headline(title, size: 18),
+        _headline(title),
         if (detail.isNotEmpty) _muted(detail),
         ?action,
       ],
@@ -149,12 +154,12 @@ class StatusCard extends StatelessWidget {
   );
 
   // Read out when it changes. The numbers below it change too often to announce.
-  Widget _headline(String text, {double size = 15}) => Semantics(
+  Widget _headline(String text, {double size = 14}) => Semantics(
     liveRegion: true,
     header: true,
     child: Text(
       text,
-      style: TextStyle(fontSize: size, fontWeight: FontWeight.w600),
+      style: TextStyle(fontSize: size, fontWeight: FontWeight.w700),
     ),
   );
 
@@ -166,6 +171,7 @@ class StatusCard extends StatelessWidget {
       foregroundColor: theme.ink,
       padding: EdgeInsets.zero,
       minimumSize: const Size(48, 48),
+      alignment: Alignment.centerLeft,
     ),
     onPressed: onPressed,
     child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),

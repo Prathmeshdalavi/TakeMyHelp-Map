@@ -1,6 +1,6 @@
 # takemyhelp_tracking
 
-Customer tracking of an assigned helper. **Phase 3:** the screen, map layer, state rules and mock data. It has not
+Customer tracking of an assigned helper. **Phase 4:** the screen, map layer, marker movement, following camera, state rules and mock data. It has not
 been run on a device or against a real map.
 
 | Piece                | Purpose                                                                   |

@@ -87,6 +87,7 @@ class Screen {
     double textScale = 1,
     Future<LatLng> Function()? locate,
     bool canCall = true,
+    bool reduceMotion = false,
   }) async {
     tester.view
       ..physicalSize = size
@@ -98,6 +99,7 @@ class Screen {
           data: MediaQueryData(
             size: size,
             textScaler: TextScaler.linear(textScale),
+            disableAnimations: reduceMotion,
           ),
           child: TrackingScreen(
             source: source,

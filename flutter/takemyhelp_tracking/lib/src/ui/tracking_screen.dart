@@ -10,6 +10,7 @@ import '../data/tracking_source.dart';
 import '../map/camera.dart';
 import '../map/google_map_surface.dart';
 import '../map/map_surface.dart';
+import '../map/marker_motion.dart';
 import '../state/freshness.dart';
 import '../state/tracking_controller.dart';
 import '../state/view_state.dart';
@@ -66,10 +67,8 @@ class TrackingScreen extends StatefulWidget {
 }
 
 class _TrackingScreenState extends State<TrackingScreen> {
-  static const double _compactHeight = 700;
-
   late TrackingController _controller;
-  final _camera = TrackingCamera();
+  late final _camera = TrackingCamera(clock: widget.clock);
   final _sheet = DraggableScrollableController();
   final _sheetSize = ValueNotifier<double>(0);
   Timer? _mapTimer;
@@ -189,46 +188,67 @@ class _TrackingScreenState extends State<TrackingScreen> {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: theme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
       builder: (sheet) => SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: theme.hairline,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
               Text(
                 'Show where you are',
                 style: TextStyle(
                   color: theme.ink,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(message, style: TextStyle(color: theme.inkMuted)),
+              const SizedBox(height: 14),
+              Text(
+                message,
+                style: TextStyle(color: theme.inkMuted, fontSize: 13),
+              ),
               const SizedBox(height: 16),
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: 16,
-                children: [
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      foregroundColor: theme.ink,
-                      minimumSize: const Size(48, 48),
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 16,
+                  children: [
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: theme.ink,
+                        minimumSize: const Size(48, 48),
+                      ),
+                      onPressed: () => Navigator.of(sheet).pop(),
+                      child: const Text('Not now'),
                     ),
-                    onPressed: () => Navigator.of(sheet).pop(),
-                    child: const Text('Not now'),
-                  ),
-                  if (action != null && open != null)
-                    PrimaryButton(
-                      theme: theme,
-                      label: action,
-                      onPressed: () {
-                        Navigator.of(sheet).pop();
-                        open();
-                      },
-                    ),
-                ],
+                    if (action != null && open != null)
+                      PrimaryButton(
+                        theme: theme,
+                        label: action,
+                        onPressed: () {
+                          Navigator.of(sheet).pop();
+                          open();
+                        },
+                      ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -257,7 +277,8 @@ class _TrackingScreenState extends State<TrackingScreen> {
 
     final landscape = box.maxWidth > height;
     final expanded = landscape ? 0.6 : 0.7;
-    final collapsedHeight = 108 * textScale.clamp(1.0, 1.6) + safe.bottom;
+    final collapsedHeight =
+        HelperSheet.collapsedHeight * textScale.clamp(1.0, 1.6) + safe.bottom;
     final collapsed = math.min(collapsedHeight / height, expanded - 0.05);
     // The covered part of the map. It does not follow the sheet, so dragging cannot move the camera.
     final padding = EdgeInsets.only(
@@ -281,9 +302,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
           ),
         _controls(state, height, collapsed),
         Positioned(
-          left: 12,
-          right: 12,
-          top: safe.top + 8,
+          left: 4,
+          right: 4,
+          top: safe.top + 4,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -305,30 +326,32 @@ class _TrackingScreenState extends State<TrackingScreen> {
                   if (widget.onHelp != null)
                     RoundButton(
                       theme: theme,
-                      icon: Icons.help_outline,
+                      icon: Icons.question_mark,
                       label: 'Help',
                       onPressed: widget.onHelp!,
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               // Very large text may not fit above the sheet, so the card can scroll.
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: math.max(
-                    96,
-                    height * (1 - collapsed) - safe.top - 72,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: math.max(
+                      96,
+                      height * (1 - collapsed) - safe.top - 72,
+                    ),
                   ),
-                ),
-                child: SingleChildScrollView(
-                  clipBehavior: Clip.none,
-                  child: StatusCard(
-                    theme: theme,
-                    state: state,
-                    compact: height < _compactHeight,
-                    canCall: canCall,
-                    onRetry: _controller.retry,
-                    onViewBooking: widget.onViewBooking,
+                  child: SingleChildScrollView(
+                    clipBehavior: Clip.none,
+                    child: StatusCard(
+                      theme: theme,
+                      state: state,
+                      canCall: canCall,
+                      onRetry: _controller.retry,
+                      onViewBooking: widget.onViewBooking,
+                    ),
                   ),
                 ),
               ),
@@ -366,27 +389,37 @@ class _TrackingScreenState extends State<TrackingScreen> {
             ? snapshot!.route!.path
             : const <LatLng>[];
         if (snapshot != null) {
+          // The camera judges by where the helper is going, not by each step of the glide.
           _camera.offer(
             '${snapshot.assignmentId}/${shown != null}/${route.isNotEmpty}',
             [snapshot.home, ?shown?.position, ...route],
           );
         }
-        return KeyedSubtree(
-          key: ValueKey(_mapAttempt),
-          child: widget.mapBuilder(
-            context,
-            TrackingMapData(
-              home: snapshot?.home,
-              helper: shown?.position,
-              heading: shown?.headingDegrees ?? 0,
-              helperStyle: state.marker,
-              route: route,
-              routeDimmed: state.routeDimmed,
-              showMyLocation: _located,
-              padding: padding,
-              theme: theme,
+        return MovingMarker(
+          fix: shown,
+          route: route,
+          assignmentId: snapshot?.assignmentId,
+          glide:
+              state.marker == HelperMarkerStyle.live &&
+              !MediaQuery.disableAnimationsOf(context),
+          staleAfter: widget.freshness.staleAfter,
+          builder: (context, pose) => KeyedSubtree(
+            key: ValueKey(_mapAttempt),
+            child: widget.mapBuilder(
+              context,
+              TrackingMapData(
+                home: snapshot?.home,
+                helper: pose?.position,
+                heading: pose?.heading ?? 0,
+                helperStyle: state.marker,
+                route: pose?.joinedTo(route) ?? route,
+                routeDimmed: state.routeDimmed,
+                showMyLocation: _located,
+                padding: padding,
+                theme: theme,
+              ),
+              _onMapReady,
             ),
-            _onMapReady,
           ),
         );
       },
@@ -401,14 +434,14 @@ class _TrackingScreenState extends State<TrackingScreen> {
           final sheetHeight = math.max(size, collapsed) * height;
           final buttons = widget.locate == null ? 2 : 3;
           final room = height - sheetHeight - 12;
-          final fits = room - buttons * 56 > height * 0.25;
+          final fits = room - buttons * 48 > height * 0.25;
           if (!fits || state.snapshot == null || _mapFailed) {
             return const Positioned(left: 0, top: 0, child: SizedBox.shrink());
           }
           return Positioned(
             left: 12,
-            right: 12,
-            bottom: sheetHeight + 12,
+            right: 8,
+            bottom: sheetHeight + 20,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -421,7 +454,6 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 const Spacer(),
                 Column(
                   mainAxisSize: MainAxisSize.min,
-                  spacing: 8,
                   children: [
                     RoundButton(
                       theme: theme,
@@ -438,7 +470,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     if (widget.locate != null)
                       RoundButton(
                         theme: theme,
-                        icon: Icons.my_location,
+                        icon: Icons.adjust,
                         label: 'My location',
                         busy: _locating,
                         onPressed: _findMe,
@@ -453,7 +485,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
 
   Widget _back() => RoundButton(
     theme: theme,
-    icon: Icons.arrow_back,
+    icon: Icons.chevron_left,
     label: 'Back',
     onPressed: widget.onBack!,
   );
@@ -539,16 +571,43 @@ class _ShowRoute extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => FilledButton.icon(
-    style: FilledButton.styleFrom(
-      backgroundColor: theme.surface,
-      foregroundColor: theme.ink,
-      minimumSize: const Size(48, 48),
-      elevation: 4,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onPressed,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [TrackingCard.shadow(theme)],
+          ),
+          child: Material(
+            color: theme.surface,
+            borderRadius: BorderRadius.circular(24),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(24),
+              onTap: onPressed,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                child: Text(
+                  'Show route',
+                  style: TextStyle(
+                    color: theme.ink,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     ),
-    onPressed: onPressed,
-    icon: const Icon(Icons.route),
-    label: const Text('Show route'),
   );
 }
 

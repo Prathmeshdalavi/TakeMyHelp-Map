@@ -1,8 +1,11 @@
 # Customer tracking: UI/UX specification (Phase 1)
 
 Status: **approved** (2026-12-26). The screen and state rules are implemented and widget-tested, not yet seen on a
-device. Still to come: marker movement and refitting (Phase 4), shimmer and transitions (Phase 5). Mock-ups:
-[../design/tracking-mockups.html](../design/tracking-mockups.html).
+device. Still to come: shimmer and transitions (Phase 5).
+
+**Looks are set by the mock-ups,** [../design/tracking-mockups.html](../design/tracking-mockups.html), which
+win over this text. Differences are listed in
+[tracking-mockup-conformance.md](../design/tracking-mockup-conformance.md).
 
 ## 1. Principles
 
@@ -32,9 +35,9 @@ Contrast rules:
 - Orange is not used for body text on white (about 3.0:1); icons and shapes only.
 - No red or green. Problems use ink, an icon and plain words, so meaning never depends on colour.
 
-Type: inherits the host theme's font (the customer app's Figtree). ETA 32/700, title 18/600, body 15/400,
-caption 13/500. Spacing: 4, 8, 12, 16, 24. Radius: card 20, sheet top 28, buttons 12. One soft shadow
-(`ink` 12%, blur 24, y 8). Touch targets at least 48 dp.
+Type: inherits the host theme's font (the customer app's Figtree). ETA 30/700, arrived title 20/700, headline
+and names 14/700, caption 13/400. Spacing as in the mock-ups. Radius: card 20, sheet top 28, buttons 12. One
+soft shadow (`ink` 12%, blur 24, y 8). Touch targets at least 48 dp, even where the drawn button is smaller.
 
 ## 3. Main screen
 
@@ -73,7 +76,7 @@ caption 13/500. Spacing: 4, 8, 12, 16, 24. Radius: card 20, sheet top 28, button
 
 ### Helper sheet
 
-Snap points: **collapsed** (about 120 dp plus the safe area), **half** (45%), **expanded** (70%). Drag
+Snap points: **collapsed** (90 dp plus the safe area), **half** (37.5%), **expanded** (70%). Drag
 anywhere on the header, or tap the handle; content scrolls when expanded.
 
 - Collapsed: initial or photo, first name, rating, Call.
@@ -92,10 +95,10 @@ Call is shown only when the host supplies `onCallHelper`; the package never hold
 
 ## 5. Camera
 
-| Mode      | Entered by                                        | Camera                                                                                                                                  |
-| --------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Following | First load; "Show route"                          | Refits only when the helper or home leaves the clear area between card and sheet, or the fit could be much tighter; at most once in 5 s |
-| Free      | Any touch on the map, zoom buttons, "My location" | **Never moved by the app**: not by updates, stage changes, sheet drags or returning to the screen                                       |
+| Mode      | Entered by                                        | Camera                                                                                              |
+| --------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Following | First load; "Show route"                          | Refits when a point leaves what was framed, or all fit in less than half of it; at most once in 5 s |
+| Free      | Any touch on the map, zoom buttons, "My location" | **Never moved by the app**: not by updates, stage changes, sheet drags or returning to the screen   |
 
 Markers and route keep updating in both modes.
 
@@ -131,6 +134,6 @@ overlay any of them, because they concern only the customer's own dot.
 Portrait, from 360 x 640 dp to 430 x 932 dp; checked at 360 x 640, 360 x 800, 390 x 844, 412 x 915, 430 x 932.
 
 - Safe areas and the Android gesture bar are respected.
-- Below 700 dp high: compact status card (ETA and distance on one line), sheet starts collapsed.
+- Short phones keep the same card; it scrolls if it does not fit above the sheet.
 - Text scale up to 2.0: cards grow and the sheet scrolls; the distance wraps under the ETA; no clipping.
 - Landscape is not designed; the sheet is capped at 60% so the map stays visible.

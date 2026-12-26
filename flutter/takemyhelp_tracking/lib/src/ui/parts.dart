@@ -40,7 +40,7 @@ class TrackingCard extends StatelessWidget {
   );
 }
 
-/// A 48 dp round button over the map.
+/// A 40 dp white circle over the map that responds over 48 dp.
 class RoundButton extends StatelessWidget {
   const RoundButton({
     super.key,
@@ -58,82 +58,99 @@ class RoundButton extends StatelessWidget {
   final bool busy;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      boxShadow: [TrackingCard.shadow(theme)],
-    ),
-    child: Material(
-      color: theme.surface,
-      shape: const CircleBorder(),
-      child: IconButton(
-        tooltip: label,
-        color: theme.ink,
-        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-        onPressed: busy ? null : onPressed,
-        icon: busy
-            ? SizedBox.square(
-                dimension: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: theme.ink,
+  Widget build(BuildContext context) {
+    final onTap = busy ? null : onPressed;
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        enabled: !busy,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: SizedBox.square(
+            dimension: 48,
+            child: Center(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [TrackingCard.shadow(theme)],
                 ),
-              )
-            : Icon(icon),
+                child: Material(
+                  color: theme.surface,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: onTap,
+                    child: SizedBox.square(
+                      dimension: 40,
+                      child: Center(
+                        child: busy
+                            ? SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: theme.ink,
+                                ),
+                              )
+                            : Icon(icon, size: 20, color: theme.ink),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-/// The main action: the orange gradient with dark text.
+/// The main action: the orange gradient with dark text. 44 dp high, responding over 48 dp.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
     required this.theme,
     required this.label,
     required this.onPressed,
-    this.icon,
   });
 
   final TrackingTheme theme;
   final String label;
   final VoidCallback onPressed;
-  final IconData? icon;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.transparent,
-    child: Ink(
-      decoration: BoxDecoration(
-        gradient: theme.primaryGradient,
-        borderRadius: BorderRadius.circular(12),
-      ),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: Material(
+      color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onPressed,
-        child: Semantics(
-          button: true,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: 18, color: theme.ink),
-                    const SizedBox(width: 8),
-                  ],
-                  Text(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: theme.primaryGradient,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Text(
                     label,
                     style: TextStyle(
                       color: theme.ink,
-                      fontSize: 15,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),

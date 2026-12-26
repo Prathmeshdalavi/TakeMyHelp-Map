@@ -86,7 +86,7 @@ void main() {
       await s.moving(stage: TrackingStage.arrived);
       expect(find.text('Sample has arrived'), findsOneWidget);
       expect(s.map.data.route, isEmpty);
-      await s.tester.tap(find.text('View booking'));
+      await s.tester.tap(find.text('View booking ›'));
       expect(s.views, 1);
     });
 

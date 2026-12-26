@@ -17,7 +17,10 @@ class HelperSheet extends StatelessWidget {
     this.onHelp,
   });
 
-  static const double half = 0.45;
+  static const double half = 0.375;
+
+  /// Handle, one row and the bottom margin, as in the mock-up.
+  static const double collapsedHeight = 90;
 
   final TrackingTheme theme;
   final DraggableScrollableController controller;
@@ -70,7 +73,7 @@ class HelperSheet extends StatelessWidget {
             16,
             0,
             16,
-            16 + MediaQuery.paddingOf(context).bottom,
+            18 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
             Semantics(
@@ -80,9 +83,11 @@ class HelperSheet extends StatelessWidget {
                 key: const Key('sheet-handle'),
                 onTap: () => _step(context),
                 child: SizedBox(
-                  height: 28,
-                  child: Center(
+                  height: 24,
+                  child: Align(
+                    alignment: Alignment.topCenter,
                     child: Container(
+                      margin: const EdgeInsets.only(top: 8),
                       width: 36,
                       height: 4,
                       decoration: BoxDecoration(
@@ -124,6 +129,7 @@ class HelperSheet extends StatelessWidget {
             onForegroundImageError: photo == null ? null : (_, _) {},
             child: Text(
               name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
           ),
           const SizedBox(width: 12),
@@ -135,8 +141,8 @@ class HelperSheet extends StatelessWidget {
                   name,
                   style: TextStyle(
                     color: theme.ink,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 if (rating != null)
@@ -149,35 +155,51 @@ class HelperSheet extends StatelessWidget {
             ),
           ),
           if (onCall != null)
-            PrimaryButton(
-              theme: theme,
-              label: 'Call',
-              icon: Icons.call,
-              onPressed: onCall!,
-            ),
+            PrimaryButton(theme: theme, label: 'Call', onPressed: onCall!),
         ],
       ),
-      const SizedBox(height: 24),
+      // Out of sight while collapsed, so that nothing is cut off at the bottom edge.
+      ListenableBuilder(
+        listenable: controller,
+        builder: (context, child) => Visibility(
+          visible: controller.isAttached && controller.size > collapsed + 0.01,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: child!,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: _details(data),
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _details(TrackingSnapshot data) {
+    final helper = data.helper;
+    return [
+      const SizedBox(height: 12),
       if (helper.serviceName != null)
         Text(
           helper.serviceName!,
           style: TextStyle(
             color: theme.ink,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
           ),
         ),
       _Stages(theme: theme, stage: data.stage),
       if (data.addressLabel != null)
         Padding(
-          padding: const EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.only(top: 14),
           child: Text(
-            data.addressLabel!,
-            style: TextStyle(color: theme.inkMuted),
+            'Home · ${data.addressLabel}',
+            style: TextStyle(color: theme.inkMuted, fontSize: 13),
           ),
         ),
       if (onHelp != null) ...[
-        Divider(height: 32, color: theme.hairline),
+        const SizedBox(height: 96),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: Icon(Icons.help_outline, color: theme.ink),
@@ -189,7 +211,7 @@ class HelperSheet extends StatelessWidget {
   }
 }
 
-/// Assigned, on the way, arrived. The current one is marked by weight and a dot, not colour alone.
+/// Assigned, on the way, arrived. The current one is marked by weight, not colour alone.
 class _Stages extends StatelessWidget {
   const _Stages({required this.theme, required this.stage});
 
@@ -203,38 +225,30 @@ class _Stages extends StatelessWidget {
       (TrackingStage.onTheWay, 'On the way'),
       (TrackingStage.arrived, 'Arrived'),
     ];
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 4,
-        children: [
-          for (final (step, label) in steps)
-            Semantics(
-              selected: step == stage,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    step == stage ? Icons.circle : Icons.circle_outlined,
-                    size: 10,
-                    color: step == stage ? theme.primary : theme.inkMuted,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      color: step == stage ? theme.ink : theme.inkMuted,
-                      fontWeight: step == stage
-                          ? FontWeight.w700
-                          : FontWeight.w400,
-                    ),
-                  ),
-                ],
+    return Wrap(
+      spacing: 4,
+      children: [
+        for (final (step, label) in steps) ...[
+          if (step != TrackingStage.assigned)
+            ExcludeSemantics(
+              child: Text(
+                '→',
+                style: TextStyle(color: theme.inkMuted, fontSize: 13),
               ),
             ),
+          Semantics(
+            selected: step == stage,
+            child: Text(
+              label,
+              style: TextStyle(
+                color: step == stage ? theme.ink : theme.inkMuted,
+                fontSize: 13,
+                fontWeight: step == stage ? FontWeight.w700 : FontWeight.w400,
+              ),
+            ),
+          ),
         ],
-      ),
+      ],
     );
   }
 }
