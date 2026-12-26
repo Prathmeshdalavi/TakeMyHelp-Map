@@ -61,6 +61,79 @@ void main() {
     }
   });
 
+  group('map under the sheet', () {
+    Future<void> rest(Screen s) async {
+      await _step(s);
+      await s.tester.pump(const Duration(milliseconds: 250));
+      await s.tester.pumpAndSettle();
+    }
+
+    double hidden(Screen s) => 844 - _sheetTop(s);
+
+    screenTest('is padded and framed again for each sheet height', (s) async {
+      await s.open();
+      await s.moving();
+      await s.tester.pumpAndSettle();
+      expect(s.map.data.padding.bottom, closeTo(88, 0.5));
+      s.map.moves.clear();
+
+      await rest(s);
+      expect(s.map.data.padding.bottom, closeTo(hidden(s), 1));
+      expect(s.map.moves, ['fit']);
+
+      // Expanded leaves a strip: the helper goes in the middle of it.
+      s.map.moves.clear();
+      await rest(s);
+      expect(s.map.data.padding.bottom, closeTo(hidden(s), 1));
+      expect(844 - s.map.data.padding.vertical, greaterThanOrEqualTo(56));
+      expect(s.map.moves, ['center']);
+
+      await rest(s);
+      expect(s.map.data.padding.bottom, closeTo(88, 0.5));
+    });
+
+    screenTest('a moved map slides only to keep a helper in sight', (s) async {
+      await s.open();
+      await s.moving();
+      await s.tester.dragFrom(const Offset(100, 400), const Offset(60, 40));
+      await s.tester.pumpAndSettle();
+      s.map.moves.clear();
+
+      // Seen before the sheet rose, hidden after.
+      s.map.seen.addAll([true, false]);
+      await rest(s);
+      expect(s.map.moves, ['center']);
+
+      // Already out of sight: the customer is looking elsewhere.
+      s.map.moves.clear();
+      s.map.seen.addAll([false]);
+      await rest(s);
+      expect(s.map.moves, isEmpty);
+    });
+
+    screenTest('is framed again when the phone is turned', (s) async {
+      await s.open();
+      await s.moving();
+      await s.tester.pumpAndSettle();
+      s.map.moves.clear();
+      s.tester.view.physicalSize = const Size(844, 390);
+      await s.tester.pumpAndSettle();
+      expect(s.map.moves, isNotEmpty);
+    });
+  });
+
+  screenTest('the map spinner goes without waiting for more data', (s) async {
+    s.map.ready = false;
+    await s.open();
+    await s.moving();
+    await s.tester.pump(const Duration(seconds: 1));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    s.map.finish!();
+    await s.tester.pump();
+    await s.tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
   group('transitions', () {
     screenTest('one card fades into the next, which alone can be tapped', (
       s,

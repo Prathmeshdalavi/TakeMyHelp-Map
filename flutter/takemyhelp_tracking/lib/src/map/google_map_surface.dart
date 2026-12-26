@@ -9,11 +9,17 @@ import '../state/view_state.dart';
 import 'map_surface.dart';
 import 'marker_icons.dart';
 
-/// Keeps the map plain, so that the route and the two markers stand out.
+/// The mock-up's map: grey ground, white roads, nothing else that competes with the route and the
+/// two markers. Street names stay, quietly, so that the customer can tell where the helper is.
 const _style =
-    '[{"featureType":"poi","stylers":[{"visibility":"off"}]},'
+    '[{"elementType":"geometry","stylers":[{"color":"#ececec"}]},'
+    '{"elementType":"labels.icon","stylers":[{"visibility":"off"}]},'
+    '{"elementType":"labels.text.fill","stylers":[{"color":"#696969"}]},'
+    '{"elementType":"labels.text.stroke","stylers":[{"color":"#ececec"}]},'
+    '{"featureType":"poi","stylers":[{"visibility":"off"}]},'
     '{"featureType":"transit","stylers":[{"visibility":"off"}]},'
-    '{"elementType":"geometry","stylers":[{"saturation":-80},{"lightness":10}]}]';
+    '{"featureType":"road","elementType":"geometry","stylers":[{"color":"#ffffff"}]},'
+    '{"featureType":"water","elementType":"geometry","stylers":[{"color":"#dcdcdc"}]}]';
 
 /// The native map. The only file that builds `GoogleMap`.
 ///
@@ -117,6 +123,8 @@ class _GoogleTrackingMapState extends State<_GoogleTrackingMap> {
     // The native map reads its starting point once, so wait until there is one.
     if (start == null) return const SizedBox.expand();
     return gm.GoogleMap(
+      // Flat, as in the mock-up: up close, buildings would turn parts of the map darker.
+      buildingsEnabled: false,
       initialCameraPosition: gm.CameraPosition(target: _point(start), zoom: 15),
       style: _style,
       padding: data.padding,
@@ -176,6 +184,16 @@ class _GoogleDriver implements TrackingMapDriver {
           ? gm.CameraUpdate.newLatLng(target)
           : gm.CameraUpdate.newLatLngZoom(target, zoom),
     );
+  }
+
+  @override
+  Future<bool> sees(LatLng point) async {
+    try {
+      final region = await controller.getVisibleRegion();
+      return region.contains(gm.LatLng(point.latitude, point.longitude));
+    } catch (_) {
+      return false;
+    }
   }
 
   @override

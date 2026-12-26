@@ -9,6 +9,9 @@ abstract interface class TrackingMapDriver {
   /// Frames all [points], [margin] logical pixels inside the padded map.
   Future<void> fit(List<LatLng> points, double margin);
   Future<void> center(LatLng point, {double? zoom});
+
+  /// Whether [point] is on the part of the map that nothing covers.
+  Future<bool> sees(LatLng point);
   Future<void> zoomIn();
   Future<void> zoomOut();
 }

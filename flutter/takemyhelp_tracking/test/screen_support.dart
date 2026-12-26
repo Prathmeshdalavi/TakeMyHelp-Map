@@ -13,12 +13,19 @@ class FakeMap implements TrackingMapDriver {
   bool ready = true;
   int builds = 0;
 
+  /// Reports the map ready, for a test that held it back with [ready].
+  VoidCallback? finish;
+
+  /// What `sees` answers, in turn; then true.
+  final List<bool> seen = [];
+
   Widget build(
     BuildContext context,
     TrackingMapData next,
     ValueChanged<TrackingMapDriver> onReady,
   ) {
     data = next;
+    finish = () => onReady(this);
     return _Ready(
       onBuilt: () {
         builds++;
@@ -34,6 +41,9 @@ class FakeMap implements TrackingMapDriver {
   @override
   Future<void> center(LatLng point, {double? zoom}) async =>
       moves.add('center');
+
+  @override
+  Future<bool> sees(LatLng point) async => seen.isEmpty || seen.removeAt(0);
 
   @override
   Future<void> zoomIn() async => moves.add('zoomIn');
@@ -88,6 +98,7 @@ class Screen {
     Future<LatLng> Function()? locate,
     bool canCall = true,
     bool reduceMotion = false,
+    EdgeInsets insets = EdgeInsets.zero,
   }) async {
     tester.view
       ..physicalSize = size
@@ -98,6 +109,7 @@ class Screen {
         home: MediaQuery(
           data: MediaQueryData(
             size: size,
+            padding: insets,
             textScaler: TextScaler.linear(textScale),
             disableAnimations: reduceMotion,
           ),

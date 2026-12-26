@@ -104,6 +104,10 @@ Call is shown only when the host supplies `onCallHelper`; the package never hold
 
 Markers and route keep updating in both modes.
 
+The map's padding follows the sheet once it comes to rest. While following, the route is framed again; where too
+little map is left for that, the helper is kept in the middle. A map the customer has moved slides to the helper
+only if the sheet hid a helper they could see, at the same zoom.
+
 ## 6. States
 
 Thresholds are proposals and configurable.
@@ -138,4 +142,7 @@ Portrait, from 360 x 640 dp to 430 x 932 dp; checked at 360 x 640, 360 x 800, 39
 - Safe areas and the Android gesture bar are respected.
 - Short phones keep the same card; it scrolls if it does not fit above the sheet.
 - Text scale up to 2.0: cards grow and the sheet scrolls; the distance wraps under the ETA; no clipping.
-- Landscape is not designed; the sheet is capped at 60% so the map stays visible.
+- Landscape is not in the mock-ups. Back, the status card and the helper sheet share a panel at the left, 280 to
+  340 wide (up to 400 with large text). Help is at the top right, the map buttons at the bottom right and
+  "Show route" beside the panel. The map is padded by the panel, so the sheet never covers it, and the offline
+  banner is over the map. All stay clear of the system bars.

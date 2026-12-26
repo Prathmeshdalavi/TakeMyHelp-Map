@@ -13,5 +13,6 @@ export 'src/state/tracking_controller.dart';
 export 'src/state/view_state.dart';
 export 'src/theme/tracking_theme.dart';
 export 'src/data/location.dart';
+export 'src/map/google_map_surface.dart' show googleTrackingMap;
 export 'src/map/map_surface.dart';
 export 'src/ui/tracking_screen.dart';

@@ -73,6 +73,14 @@ class _TrackingScreenState extends State<TrackingScreen> {
   final _sheet = DraggableScrollableController();
   final _sheetSize = ValueNotifier<double>(0);
   Timer? _mapTimer;
+
+  /// Waits for the sheet to come to rest before the map is padded to match.
+  Timer? _settle;
+
+  /// Where the sheet came to rest, as a part of the height.
+  double _rest = 0;
+  bool _wasSeen = false;
+  double? _room;
   int _mapAttempt = 0;
   bool _mapReady = false;
   bool _mapFailed = false;
@@ -80,6 +88,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
   bool _located = false;
 
   TrackingTheme get theme => widget.theme;
+
+  /// The height of the row holding Back and Help, with its margin.
+  static const double _topRow = 56;
 
   @override
   void initState() {
@@ -108,6 +119,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
   @override
   void dispose() {
     _mapTimer?.cancel();
+    _settle?.cancel();
     _controller.dispose();
     _camera.dispose();
     _sheet.dispose();
@@ -131,8 +143,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
   }
 
   void _onMapReady(TrackingMapDriver driver) {
-    _mapReady = true;
     _mapTimer?.cancel();
+    // Redraw at once, or the spinner stays until the source says something.
+    if (mounted) setState(() => _mapReady = true);
     _camera.attach(driver);
   }
 
@@ -144,6 +157,16 @@ class _TrackingScreenState extends State<TrackingScreen> {
     });
     _camera.detach();
     _startMapTimer();
+  }
+
+  void _sheetMoved(double extent) {
+    _sheetSize.value = extent;
+    _settle?.cancel();
+    _settle = Timer(const Duration(milliseconds: 200), () async {
+      if (!mounted || extent == _rest) return;
+      _wasSeen = await _camera.seesFocus();
+      if (mounted) setState(() => _rest = extent);
+    });
   }
 
   Future<void> _findMe() async {
@@ -292,16 +315,53 @@ class _TrackingScreenState extends State<TrackingScreen> {
       );
     }
 
+    // On its side the screen has no height to spare: the card and the sheet share a panel at the left,
+    // and the map and its controls have the rest.
     final landscape = box.maxWidth > height;
-    final expanded = landscape ? 0.6 : 0.7;
+    // Large text gets a wider panel, so that the card's lines do not wrap under the sheet.
+    final large = textScale > 1.3;
+    final panel = ((box.maxWidth - safe.horizontal) * (large ? 0.45 : 0.4))
+        .clamp(280.0, large ? 400.0 : 340.0);
+    final panelRight = safe.left + panel;
+    final expanded = landscape
+        ? math.max(0.5, (height - safe.top - _topRow) / height)
+        : 0.7;
     final collapsedHeight =
-        HelperSheet.collapsedHeight * textScale.clamp(1.0, 1.6) + safe.bottom;
+        HelperSheet.collapsedHeight *
+            textScale.clamp(1.0, landscape ? 1.35 : 1.6) +
+        safe.bottom;
     final collapsed = math.min(collapsedHeight / height, expanded - 0.05);
-    // The covered part of the map. It does not follow the sheet, so dragging cannot move the camera.
-    final padding = EdgeInsets.only(
-      top: safe.top + 64 + 100 * textScale.clamp(1.0, 2.0),
-      bottom: collapsed * height,
-    );
+    // The covered part of the map. It follows the sheet only once that comes to rest, so a drag in
+    // progress moves nothing. Some map is always left, so that the helper has somewhere to be.
+    // In landscape the sheet is beside the map, so it covers none of it.
+    final covered = landscape
+        ? safe.bottom
+        : _rest.clamp(collapsed, expanded) * height;
+    final top = landscape
+        ? safe.top + _topRow
+        : math.max(
+            safe.top,
+            math.min(
+              safe.top + 64 + 100 * textScale.clamp(1.0, 2.0),
+              height - covered - 56,
+            ),
+          );
+    final padding = landscape
+        ? EdgeInsets.fromLTRB(panelRight, top, safe.right + _topRow, covered)
+        : EdgeInsets.fromLTRB(safe.left, top, safe.right, covered);
+    final room = height - top - covered;
+    if (room != _room) {
+      _room = room;
+      final wasSeen = _wasSeen;
+      _wasSeen = false;
+      // The plugin sends the new padding a microtask after the map is rebuilt. A camera move sent
+      // before it would be worked out for the old padding, so it queues behind.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        scheduleMicrotask(() {
+          if (mounted) _camera.resized(room, wasSeen: wasSeen);
+        });
+      });
+    }
     final canCall = widget.onCallHelper != null;
 
     final offline =
@@ -319,7 +379,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
     );
     // As drawn, the banner lies between the two buttons, over the top of the card. With large text
     // it would hide the headline, so it takes its own space instead.
-    final bannerOverlaps = textScale <= 1.15;
+    final bannerOverlaps = !landscape && textScale <= 1.15;
 
     return Stack(
       children: [
@@ -333,21 +393,30 @@ class _TrackingScreenState extends State<TrackingScreen> {
                     child: _mapError(padding),
                   )
                 : !_mapReady && state.snapshot != null
-                ? const IgnorePointer(
-                    key: ValueKey('loading'),
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        semanticsLabel: 'Loading map',
+                ? IgnorePointer(
+                    key: const ValueKey('loading'),
+                    child: Padding(
+                      padding: landscape ? padding : EdgeInsets.zero,
+                      child: const Center(
+                        child: CircularProgressIndicator(
+                          semanticsLabel: 'Loading map',
+                        ),
                       ),
                     ),
                   )
                 : const SizedBox.shrink(),
           ),
         ),
-        _controls(state, height, collapsed),
+        _controls(
+          state,
+          height,
+          collapsed,
+          safe,
+          landscape ? panelRight : null,
+        ),
         Positioned(
-          left: 4,
-          right: 4,
+          left: safe.left + 4,
+          right: landscape ? box.maxWidth - panelRight + 4 : safe.right + 4,
           top: safe.top + 4,
           child: RepaintBoundary(
             child: Column(
@@ -357,7 +426,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                   children: [
                     if (widget.onBack != null) _back(),
                     const Spacer(),
-                    if (widget.onHelp != null)
+                    if (widget.onHelp != null && !landscape)
                       RoundButton(
                         theme: theme,
                         icon: Icons.question_mark,
@@ -366,7 +435,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                       ),
                   ],
                 ),
-                if (!bannerOverlaps && offline)
+                if (!bannerOverlaps && !landscape && offline)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: banner,
@@ -378,8 +447,10 @@ class _TrackingScreenState extends State<TrackingScreen> {
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
                       maxHeight: math.max(
-                        96,
-                        height * (1 - collapsed) - safe.top - 72,
+                        landscape ? 48 : 96,
+                        height * (1 - collapsed) -
+                            safe.top -
+                            (landscape ? _topRow + 8 : 72),
                       ),
                     ),
                     child: SingleChildScrollView(
@@ -392,22 +463,58 @@ class _TrackingScreenState extends State<TrackingScreen> {
             ),
           ),
         ),
-        if (bannerOverlaps)
-          Positioned(left: 56, right: 56, top: safe.top + 12, child: banner),
-        NotificationListener<DraggableScrollableNotification>(
-          onNotification: (n) {
-            _sheetSize.value = n.extent;
-            return false;
-          },
-          child: RepaintBoundary(
-            child: HelperSheet(
+        if (landscape && widget.onHelp != null)
+          Positioned(
+            right: safe.right + 4,
+            top: safe.top + 4,
+            child: RoundButton(
               theme: theme,
-              controller: _sheet,
-              collapsed: collapsed,
-              expanded: expanded,
-              snapshot: state.snapshot,
-              onCall: widget.onCallHelper,
-              onHelp: widget.onHelp,
+              icon: Icons.question_mark,
+              label: 'Help',
+              onPressed: widget.onHelp!,
+            ),
+          ),
+        if (landscape)
+          Positioned(
+            left: panelRight + 8,
+            right: safe.right + _topRow,
+            top: safe.top + 8,
+            child: Center(child: banner),
+          ),
+        if (bannerOverlaps)
+          Positioned(
+            left: safe.left + 56,
+            right: safe.right + 56,
+            top: safe.top + 12,
+            child: banner,
+          ),
+        Positioned(
+          // Keyed, or a child added above it would take its place and rebuild it.
+          key: const ValueKey('sheet'),
+          left: 0,
+          top: 0,
+          bottom: 0,
+          right: landscape ? box.maxWidth - panelRight : 0,
+          child: NotificationListener<DraggableScrollableNotification>(
+            onNotification: (n) {
+              _sheetMoved(n.extent);
+              return false;
+            },
+            child: MediaQuery.removePadding(
+              context: context,
+              removeRight: landscape,
+              child: RepaintBoundary(
+                child: HelperSheet(
+                  theme: theme,
+                  controller: _sheet,
+                  inPanel: landscape,
+                  collapsed: collapsed,
+                  expanded: expanded,
+                  snapshot: state.snapshot,
+                  onCall: widget.onCallHelper,
+                  onHelp: widget.onHelp,
+                ),
+              ),
             ),
           ),
         ),
@@ -458,6 +565,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
           _camera.offer(
             '${snapshot.assignmentId}/${shown != null}/${route.isNotEmpty}',
             [snapshot.home, ?shown?.position, ...route],
+            focus: shown?.position,
           );
         }
         return TweenAnimationBuilder<double>(
@@ -503,75 +611,84 @@ class _TrackingScreenState extends State<TrackingScreen> {
   );
 
   /// Zoom, my location and "Show route", riding above the sheet and hidden when there is no room.
-  Widget _controls(TrackingViewState state, double height, double collapsed) =>
-      ValueListenableBuilder<double>(
-        valueListenable: _sheetSize,
-        builder: (context, size, _) {
-          final sheetHeight = math.max(size, collapsed) * height;
-          final buttons = widget.locate == null ? 2 : 3;
-          final room = height - sheetHeight - 12;
-          final fits = room - buttons * 48 > height * 0.25;
-          final shown = fits && state.snapshot != null && !_mapFailed;
-          return Positioned(
-            left: 12,
-            right: 8,
-            bottom: sheetHeight + 20,
-            child: RepaintBoundary(
-              child: FadeSwitch(
-                alignment: Alignment.bottomCenter,
-                child: !shown
-                    ? const SizedBox(width: double.infinity)
-                    : Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          ListenableBuilder(
-                            listenable: _camera,
-                            builder: (context, _) => FadeSwitch(
-                              alignment: Alignment.bottomLeft,
-                              child: _camera.mode == CameraMode.free
-                                  ? _ShowRoute(
-                                      key: const ValueKey('route'),
-                                      theme: theme,
-                                      onPressed: _camera.showRoute,
-                                    )
-                                  : const SizedBox.shrink(),
-                            ),
-                          ),
-                          const Spacer(),
-                          Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              RoundButton(
-                                theme: theme,
-                                icon: Icons.add,
-                                label: 'Zoom in',
-                                onPressed: _camera.zoomIn,
-                              ),
-                              RoundButton(
-                                theme: theme,
-                                icon: Icons.remove,
-                                label: 'Zoom out',
-                                onPressed: _camera.zoomOut,
-                              ),
-                              if (widget.locate != null)
-                                const SizedBox(height: 6),
-                              if (widget.locate != null)
-                                RoundButton(
+  /// With a [panelRight] they stay at the foot of the map beside the panel.
+  Widget _controls(
+    TrackingViewState state,
+    double height,
+    double collapsed,
+    EdgeInsets safe,
+    double? panelRight,
+  ) => ValueListenableBuilder<double>(
+    valueListenable: _sheetSize,
+    builder: (context, size, _) {
+      final sheetHeight = math.max(size, collapsed) * height;
+      final buttons = widget.locate == null ? 2 : 3;
+      final room = height - sheetHeight - 12;
+      // Beside the panel they only have to fit under Help, clear of the map's logo.
+      final foot = safe.bottom + 32;
+      final fits = panelRight == null
+          ? room - buttons * 48 > height * 0.25
+          : height - safe.top - _topRow - foot >= buttons * 48 + 6;
+      final shown = fits && state.snapshot != null && !_mapFailed;
+      return Positioned(
+        left: (panelRight ?? safe.left) + 12,
+        right: safe.right + 8,
+        bottom: panelRight == null ? sheetHeight + 20 : foot,
+        child: RepaintBoundary(
+          child: FadeSwitch(
+            alignment: Alignment.bottomCenter,
+            child: !shown
+                ? const SizedBox(width: double.infinity)
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      ListenableBuilder(
+                        listenable: _camera,
+                        builder: (context, _) => FadeSwitch(
+                          alignment: Alignment.bottomLeft,
+                          child: _camera.mode == CameraMode.free
+                              ? _ShowRoute(
+                                  key: const ValueKey('route'),
                                   theme: theme,
-                                  icon: Icons.adjust,
-                                  label: 'My location',
-                                  busy: _locating,
-                                  onPressed: _findMe,
-                                ),
-                            ],
+                                  onPressed: _camera.showRoute,
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ),
+                      const Spacer(),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          RoundButton(
+                            theme: theme,
+                            icon: Icons.add,
+                            label: 'Zoom in',
+                            onPressed: _camera.zoomIn,
                           ),
+                          RoundButton(
+                            theme: theme,
+                            icon: Icons.remove,
+                            label: 'Zoom out',
+                            onPressed: _camera.zoomOut,
+                          ),
+                          if (widget.locate != null) const SizedBox(height: 6),
+                          if (widget.locate != null)
+                            RoundButton(
+                              theme: theme,
+                              icon: Icons.adjust,
+                              label: 'My location',
+                              busy: _locating,
+                              onPressed: _findMe,
+                            ),
                         ],
                       ),
-              ),
-            ),
-          );
-        },
+                    ],
+                  ),
+          ),
+        ),
       );
+    },
+  );
 
   Widget _back() => RoundButton(
     theme: theme,

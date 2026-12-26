@@ -16,6 +16,7 @@ class HelperSheet extends StatelessWidget {
     required this.snapshot,
     this.onCall,
     this.onHelp,
+    this.inPanel = false,
   });
 
   static const double half = 0.372;
@@ -32,6 +33,9 @@ class HelperSheet extends StatelessWidget {
   final TrackingSnapshot? snapshot;
   final VoidCallback? onCall;
   final VoidCallback? onHelp;
+
+  /// In the narrow landscape panel, where large text leaves no room for the photo.
+  final bool inPanel;
 
   List<double> get _middle => [if (half > collapsed && half < expanded) half];
 
@@ -71,9 +75,9 @@ class HelperSheet extends StatelessWidget {
         child: ListView(
           controller: scroll,
           padding: EdgeInsets.fromLTRB(
-            16,
+            16 + MediaQuery.paddingOf(context).left,
             0,
-            16,
+            16 + MediaQuery.paddingOf(context).right,
             16 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
@@ -140,7 +144,18 @@ class HelperSheet extends StatelessWidget {
           child: Padding(
             key: ValueKey(data == null),
             padding: EdgeInsets.only(top: data == null ? 24 : 22),
-            child: data == null ? _placeholders() : _row(data.helper),
+            child: data == null
+                ? _placeholders()
+                : inPanel
+                ? LayoutBuilder(
+                    builder: (context, box) => _row(
+                      data.helper,
+                      photo:
+                          box.maxWidth >=
+                          MediaQuery.textScalerOf(context).scale(150),
+                    ),
+                  )
+                : _row(data.helper),
           ),
         ),
       ],
@@ -161,26 +176,31 @@ class HelperSheet extends StatelessWidget {
     ),
   );
 
-  Widget _row(HelperSummary helper) {
+  Widget _row(HelperSummary helper, {bool photo = true}) {
     final name = helper.firstName;
     final rating = helper.rating;
-    final photo = helper.photoUrl;
+    final url = helper.photoUrl;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: theme.primaryTint,
-            foregroundColor: theme.ink,
-            foregroundImage: photo == null ? null : NetworkImage(photo),
-            onForegroundImageError: photo == null ? null : (_, _) {},
-            child: Text(
-              name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          if (photo) ...[
+            CircleAvatar(
+              radius: 22,
+              backgroundColor: theme.primaryTint,
+              foregroundColor: theme.ink,
+              foregroundImage: url == null ? null : NetworkImage(url),
+              onForegroundImageError: url == null ? null : (_, _) {},
+              child: Text(
+                name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

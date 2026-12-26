@@ -1,7 +1,8 @@
 # takemyhelp_tracking
 
-Customer tracking of an assigned helper. **Phase 5:** the screen, map layer, marker movement, following camera, transitions, state rules and mock data. It has not
-been run on a device or against a real map.
+Customer tracking of an assigned helper. **Phase 6:** the screen, map layer, marker movement, following camera, transitions, state rules and mock data. It has been run
+against a real map on one Android phone ([results](../../docs/flutter/tracking-phase6-test-report.md)), with sample
+data only. iOS has not been built.
 
 | Piece                | Purpose                                                                   |
 | -------------------- | ------------------------------------------------------------------------- |

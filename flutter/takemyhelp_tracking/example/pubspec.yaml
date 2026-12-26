@@ -10,6 +10,8 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.11.1
+  # The package asks the app for the customer's position; this is how the example answers.
+  geolocator: ^14.2.0
   takemyhelp_tracking:
     path: ../
 

@@ -3,6 +3,7 @@
 Status: **approved** (2026-12-26). Built: `data`, `state`, `theme`, `map`, `ui` and the mock source. Differences from the
 plan below: `camera.dart` holds the camera policy, `google_map_surface.dart` the native map, and `status_card.dart`
 includes the arrival banner; `marker_motion.dart` moves the helper marker, and `ui/motion.dart` holds the transitions and shimmer. Screens and behaviour: [tracking-ui-spec.md](tracking-ui-spec.md).
+Real-map results: [tracking-phase6-test-report.md](tracking-phase6-test-report.md).
 
 ## 1. Package choice
 

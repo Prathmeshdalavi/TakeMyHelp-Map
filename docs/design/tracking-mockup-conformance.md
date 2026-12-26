@@ -67,11 +67,21 @@ eight states. They agree within 3 except where text decides the size: Roboto is 
 `system-ui`, so "You can call Ravi." wraps and that card is 80 high, not 62. The renders were also compared by
 eye over a drawn copy of the mock-up's map.
 
-The test renderer has no glyph for `★` and `→`; phones supply them from a fallback font, which still needs
-checking on a device.
+The test renderer has no glyph for `★` and `→`; both display on the tested phone.
 
-## Not yet matched
+## Real map (Phase 6)
 
-| Item                  | Needs                 |
-| --------------------- | --------------------- |
-| Map roads and colours | A real map and device |
+Checked on a physical Android phone. Details are in the [test report](../flutter/tracking-phase6-test-report.md).
+
+| Element          | Mock-up          | On the real map                                                           |
+| ---------------- | ---------------- | ------------------------------------------------------------------------- |
+| Ground and roads | `#ececec`, white | Matches at most zoom levels                                               |
+| Land up close    | Flat             | **Differs:** shaded darker around zoom 16 to 17                           |
+| Buildings        | None             | 3D layer off                                                              |
+| Labels           | None             | Street and area names kept, muted, so the customer can tell where this is |
+| Route, markers   | As drawn         | Match                                                                     |
+| Google logo      | Not drawn        | Shown above the sheet, as Google requires                                 |
+| Sheet raised     | Helper in view   | Matches in portrait                                                       |
+| Landscape        | Not drawn        | Card and sheet in a panel at the left, same cards, type and colours       |
+
+The labels are a kept difference for the owner to accept or reject.
