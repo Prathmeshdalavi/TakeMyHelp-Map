@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tracking_theme.dart';
+import 'motion.dart';
 
 /// A white floating surface with the one soft shadow.
 class TrackingCard extends StatelessWidget {
@@ -62,38 +63,41 @@ class RoundButton extends StatelessWidget {
     final onTap = busy ? null : onPressed;
     return Tooltip(
       message: label,
-      child: Semantics(
-        button: true,
+      child: Pressable(
         enabled: !busy,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: SizedBox.square(
-            dimension: 48,
-            child: Center(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: [TrackingCard.shadow(theme)],
-                ),
-                child: Material(
-                  color: theme.surface,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: onTap,
-                    child: SizedBox.square(
-                      dimension: 40,
-                      child: Center(
-                        child: busy
-                            ? SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: theme.ink,
-                                ),
-                              )
-                            : Icon(icon, size: 20, color: theme.ink),
+        child: Semantics(
+          button: true,
+          enabled: !busy,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: SizedBox.square(
+              dimension: 48,
+              child: Center(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [TrackingCard.shadow(theme)],
+                  ),
+                  child: Material(
+                    color: theme.surface,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: onTap,
+                      child: SizedBox.square(
+                        dimension: 40,
+                        child: Center(
+                          child: busy
+                              ? SizedBox.square(
+                                  dimension: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: theme.ink,
+                                  ),
+                                )
+                              : Icon(icon, size: 20, color: theme.ink),
+                        ),
                       ),
                     ),
                   ),
@@ -121,33 +125,35 @@ class PrimaryButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    child: Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onPressed,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Ink(
-            decoration: BoxDecoration(
-              gradient: theme.primaryGradient,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Center(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      color: theme.ink,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+  Widget build(BuildContext context) => Pressable(
+    child: Semantics(
+      button: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Ink(
+              decoration: BoxDecoration(
+                gradient: theme.primaryGradient,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: theme.ink,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
@@ -167,11 +173,13 @@ class Placeholder extends StatelessWidget {
     required this.theme,
     this.widthFactor = 1,
     this.height = 14,
+    this.margin = const EdgeInsets.symmetric(vertical: 4),
   });
 
   final TrackingTheme theme;
   final double widthFactor;
   final double height;
+  final EdgeInsets margin;
 
   @override
   Widget build(BuildContext context) => FractionallySizedBox(
@@ -179,7 +187,7 @@ class Placeholder extends StatelessWidget {
     alignment: Alignment.centerLeft,
     child: Container(
       height: height,
-      margin: const EdgeInsets.symmetric(vertical: 4),
+      margin: margin,
       decoration: BoxDecoration(
         color: theme.hairline,
         borderRadius: BorderRadius.circular(height / 2),

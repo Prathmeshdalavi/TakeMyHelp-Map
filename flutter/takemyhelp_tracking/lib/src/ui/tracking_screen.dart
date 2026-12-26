@@ -16,6 +16,7 @@ import '../state/tracking_controller.dart';
 import '../state/view_state.dart';
 import '../theme/tracking_theme.dart';
 import 'helper_sheet.dart';
+import 'motion.dart';
 import 'parts.dart';
 import 'status_card.dart';
 
@@ -187,6 +188,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
     };
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
       backgroundColor: theme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -214,15 +218,20 @@ class _TrackingScreenState extends State<TrackingScreen> {
                 style: TextStyle(
                   color: theme.ink,
                   fontSize: 14,
+                  height: 1.4,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 14),
               Text(
                 message,
-                style: TextStyle(color: theme.inkMuted, fontSize: 13),
+                style: TextStyle(
+                  color: theme.inkMuted,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
                 child: Wrap(
@@ -273,7 +282,15 @@ class _TrackingScreenState extends State<TrackingScreen> {
     final height = box.maxHeight;
     final textScale = media.textScaler.scale(14) / 14;
 
-    if (state.phase == TrackingPhase.ended) return _ended(state);
+    if (state.phase == TrackingPhase.ended) {
+      return TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: transition(context),
+        builder: (context, opacity, child) =>
+            Opacity(opacity: opacity, child: child),
+        child: _ended(state),
+      );
+    }
 
     final landscape = box.maxWidth > height;
     final expanded = landscape ? 0.6 : 0.7;
@@ -287,93 +304,141 @@ class _TrackingScreenState extends State<TrackingScreen> {
     );
     final canCall = widget.onCallHelper != null;
 
+    final offline =
+        state.phase == TrackingPhase.networkLost && state.snapshot != null;
+    final banner = FadeSwitch(
+      from: const Offset(0, -0.3),
+      alignment: Alignment.topCenter,
+      child: offline
+          ? _OfflineBanner(
+              key: const ValueKey('offline'),
+              theme: theme,
+              reconnecting: state.reconnecting,
+            )
+          : const SizedBox.shrink(),
+    );
+    // As drawn, the banner lies between the two buttons, over the top of the card. With large text
+    // it would hide the headline, so it takes its own space instead.
+    final bannerOverlaps = textScale <= 1.15;
+
     return Stack(
       children: [
-        Positioned.fill(child: _map(state, padding)),
-        if (_mapFailed)
-          Positioned.fill(child: _mapError(padding))
-        else if (!_mapReady && state.snapshot != null)
-          const Positioned.fill(
-            child: IgnorePointer(
-              child: Center(
-                child: CircularProgressIndicator(semanticsLabel: 'Loading map'),
-              ),
-            ),
+        Positioned.fill(child: RepaintBoundary(child: _map(state, padding))),
+        Positioned.fill(
+          child: FadeSwitch(
+            fit: StackFit.expand,
+            child: _mapFailed
+                ? KeyedSubtree(
+                    key: const ValueKey('failed'),
+                    child: _mapError(padding),
+                  )
+                : !_mapReady && state.snapshot != null
+                ? const IgnorePointer(
+                    key: ValueKey('loading'),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        semanticsLabel: 'Loading map',
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
           ),
+        ),
         _controls(state, height, collapsed),
         Positioned(
           left: 4,
           right: 4,
           top: safe.top + 4,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  if (widget.onBack != null) _back(),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child:
-                        state.phase == TrackingPhase.networkLost &&
-                            state.snapshot != null
-                        ? _OfflineBanner(
-                            theme: theme,
-                            reconnecting: state.reconnecting,
-                          )
-                        : const SizedBox.shrink(),
+          child: RepaintBoundary(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    if (widget.onBack != null) _back(),
+                    const Spacer(),
+                    if (widget.onHelp != null)
+                      RoundButton(
+                        theme: theme,
+                        icon: Icons.question_mark,
+                        label: 'Help',
+                        onPressed: widget.onHelp!,
+                      ),
+                  ],
+                ),
+                if (!bannerOverlaps && offline)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: banner,
                   ),
-                  const SizedBox(width: 8),
-                  if (widget.onHelp != null)
-                    RoundButton(
-                      theme: theme,
-                      icon: Icons.question_mark,
-                      label: 'Help',
-                      onPressed: widget.onHelp!,
+                const SizedBox(height: 4),
+                // Very large text may not fit above the sheet, so the card can scroll.
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: math.max(
+                        96,
+                        height * (1 - collapsed) - safe.top - 72,
+                      ),
                     ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              // Very large text may not fit above the sheet, so the card can scroll.
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: math.max(
-                      96,
-                      height * (1 - collapsed) - safe.top - 72,
-                    ),
-                  ),
-                  child: SingleChildScrollView(
-                    clipBehavior: Clip.none,
-                    child: StatusCard(
-                      theme: theme,
-                      state: state,
-                      canCall: canCall,
-                      onRetry: _controller.retry,
-                      onViewBooking: widget.onViewBooking,
+                    child: SingleChildScrollView(
+                      clipBehavior: Clip.none,
+                      child: _card(context, state, canCall),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
+        if (bannerOverlaps)
+          Positioned(left: 56, right: 56, top: safe.top + 12, child: banner),
         NotificationListener<DraggableScrollableNotification>(
           onNotification: (n) {
             _sheetSize.value = n.extent;
             return false;
           },
-          child: HelperSheet(
-            theme: theme,
-            controller: _sheet,
-            collapsed: collapsed,
-            expanded: expanded,
-            snapshot: state.snapshot,
-            onCall: widget.onCallHelper,
-            onHelp: widget.onHelp,
+          child: RepaintBoundary(
+            child: HelperSheet(
+              theme: theme,
+              controller: _sheet,
+              collapsed: collapsed,
+              expanded: expanded,
+              snapshot: state.snapshot,
+              onCall: widget.onCallHelper,
+              onHelp: widget.onHelp,
+            ),
           ),
         ),
       ],
+    );
+  }
+
+  /// Fades between kinds of card and eases to each one's height. Numbers change in place.
+  Widget _card(BuildContext context, TrackingViewState state, bool canCall) {
+    final card = FadeSwitch(
+      alignment: Alignment.topCenter,
+      child: KeyedSubtree(
+        key: ValueKey((state.phase, state.snapshot == null)),
+        child: StatusCard(
+          theme: theme,
+          state: state,
+          canCall: canCall,
+          onRetry: _controller.retry,
+          onViewBooking: widget.onViewBooking,
+        ),
+      ),
+    );
+    final time = transition(context);
+    // AnimatedSize cannot run with no duration.
+    if (time == Duration.zero) return card;
+    return AnimatedSize(
+      duration: time,
+      curve: Curves.easeOut,
+      alignment: Alignment.topCenter,
+      clipBehavior: Clip.none,
+      child: card,
     );
   }
 
@@ -395,30 +460,41 @@ class _TrackingScreenState extends State<TrackingScreen> {
             [snapshot.home, ?shown?.position, ...route],
           );
         }
-        return MovingMarker(
-          fix: shown,
-          route: route,
-          assignmentId: snapshot?.assignmentId,
-          glide:
-              state.marker == HelperMarkerStyle.live &&
-              !MediaQuery.disableAnimationsOf(context),
-          staleAfter: widget.freshness.staleAfter,
-          builder: (context, pose) => KeyedSubtree(
-            key: ValueKey(_mapAttempt),
-            child: widget.mapBuilder(
-              context,
-              TrackingMapData(
-                home: snapshot?.home,
-                helper: pose?.position,
-                heading: pose?.heading ?? 0,
-                helperStyle: state.marker,
-                route: pose?.joinedTo(route) ?? route,
-                routeDimmed: state.routeDimmed,
-                showMyLocation: _located,
-                padding: padding,
-                theme: theme,
+        return TweenAnimationBuilder<double>(
+          tween: Tween(
+            end: switch (state.marker) {
+              HelperMarkerStyle.hidden => 0,
+              HelperMarkerStyle.faded => 0.4,
+              _ => 1,
+            },
+          ),
+          duration: transition(context),
+          builder: (context, opacity, _) => MovingMarker(
+            fix: shown,
+            route: route,
+            assignmentId: snapshot?.assignmentId,
+            glide:
+                state.marker == HelperMarkerStyle.live &&
+                !MediaQuery.disableAnimationsOf(context),
+            staleAfter: widget.freshness.staleAfter,
+            builder: (context, pose) => KeyedSubtree(
+              key: ValueKey(_mapAttempt),
+              child: widget.mapBuilder(
+                context,
+                TrackingMapData(
+                  home: snapshot?.home,
+                  helper: pose?.position,
+                  heading: pose?.heading ?? 0,
+                  helperStyle: state.marker,
+                  helperOpacity: opacity,
+                  route: pose?.joinedTo(route) ?? route,
+                  routeDimmed: state.routeDimmed,
+                  showMyLocation: _located,
+                  padding: padding,
+                  theme: theme,
+                ),
+                _onMapReady,
               ),
-              _onMapReady,
             ),
           ),
         );
@@ -435,49 +511,63 @@ class _TrackingScreenState extends State<TrackingScreen> {
           final buttons = widget.locate == null ? 2 : 3;
           final room = height - sheetHeight - 12;
           final fits = room - buttons * 48 > height * 0.25;
-          if (!fits || state.snapshot == null || _mapFailed) {
-            return const Positioned(left: 0, top: 0, child: SizedBox.shrink());
-          }
+          final shown = fits && state.snapshot != null && !_mapFailed;
           return Positioned(
             left: 12,
             right: 8,
             bottom: sheetHeight + 20,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                ListenableBuilder(
-                  listenable: _camera,
-                  builder: (context, _) => _camera.mode == CameraMode.free
-                      ? _ShowRoute(theme: theme, onPressed: _camera.showRoute)
-                      : const SizedBox.shrink(),
-                ),
-                const Spacer(),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    RoundButton(
-                      theme: theme,
-                      icon: Icons.add,
-                      label: 'Zoom in',
-                      onPressed: _camera.zoomIn,
-                    ),
-                    RoundButton(
-                      theme: theme,
-                      icon: Icons.remove,
-                      label: 'Zoom out',
-                      onPressed: _camera.zoomOut,
-                    ),
-                    if (widget.locate != null)
-                      RoundButton(
-                        theme: theme,
-                        icon: Icons.adjust,
-                        label: 'My location',
-                        busy: _locating,
-                        onPressed: _findMe,
+            child: RepaintBoundary(
+              child: FadeSwitch(
+                alignment: Alignment.bottomCenter,
+                child: !shown
+                    ? const SizedBox(width: double.infinity)
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          ListenableBuilder(
+                            listenable: _camera,
+                            builder: (context, _) => FadeSwitch(
+                              alignment: Alignment.bottomLeft,
+                              child: _camera.mode == CameraMode.free
+                                  ? _ShowRoute(
+                                      key: const ValueKey('route'),
+                                      theme: theme,
+                                      onPressed: _camera.showRoute,
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                          ),
+                          const Spacer(),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              RoundButton(
+                                theme: theme,
+                                icon: Icons.add,
+                                label: 'Zoom in',
+                                onPressed: _camera.zoomIn,
+                              ),
+                              RoundButton(
+                                theme: theme,
+                                icon: Icons.remove,
+                                label: 'Zoom out',
+                                onPressed: _camera.zoomOut,
+                              ),
+                              if (widget.locate != null)
+                                const SizedBox(height: 6),
+                              if (widget.locate != null)
+                                RoundButton(
+                                  theme: theme,
+                                  icon: Icons.adjust,
+                                  label: 'My location',
+                                  busy: _locating,
+                                  onPressed: _findMe,
+                                ),
+                            ],
+                          ),
+                        ],
                       ),
-                  ],
-                ),
-              ],
+              ),
             ),
           );
         },
@@ -565,41 +655,44 @@ class _TrackingScreenState extends State<TrackingScreen> {
 }
 
 class _ShowRoute extends StatelessWidget {
-  const _ShowRoute({required this.theme, required this.onPressed});
+  const _ShowRoute({super.key, required this.theme, required this.onPressed});
 
   final TrackingTheme theme;
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onPressed,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [TrackingCard.shadow(theme)],
-          ),
-          child: Material(
-            color: theme.surface,
-            borderRadius: BorderRadius.circular(24),
-            child: InkWell(
+  Widget build(BuildContext context) => Pressable(
+    child: Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
-              onTap: onPressed,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                child: Text(
-                  'Show route',
-                  style: TextStyle(
-                    color: theme.ink,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+              boxShadow: [TrackingCard.shadow(theme)],
+            ),
+            child: Material(
+              color: theme.surface,
+              borderRadius: BorderRadius.circular(24),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(24),
+                onTap: onPressed,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  child: Text(
+                    'Show route',
+                    style: TextStyle(
+                      color: theme.ink,
+                      fontSize: 14,
+                      height: 1.4,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
@@ -612,7 +705,11 @@ class _ShowRoute extends StatelessWidget {
 }
 
 class _OfflineBanner extends StatelessWidget {
-  const _OfflineBanner({required this.theme, required this.reconnecting});
+  const _OfflineBanner({
+    super.key,
+    required this.theme,
+    required this.reconnecting,
+  });
 
   final TrackingTheme theme;
   final bool reconnecting;
@@ -643,7 +740,7 @@ class _OfflineBanner extends StatelessWidget {
             child: Text(
               "You're offline. Showing the last update.",
               textAlign: TextAlign.center,
-              style: TextStyle(color: theme.surface, fontSize: 12),
+              style: TextStyle(color: theme.surface, fontSize: 12, height: 1.4),
             ),
           ),
         ],

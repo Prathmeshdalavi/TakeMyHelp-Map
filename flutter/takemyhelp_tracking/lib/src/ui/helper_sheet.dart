@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart' hide Placeholder;
 
 import '../data/tracking_models.dart';
 import '../theme/tracking_theme.dart';
+import 'motion.dart';
 import 'parts.dart';
 
 /// The draggable sheet about the helper: collapsed, half and expanded.
@@ -17,10 +18,10 @@ class HelperSheet extends StatelessWidget {
     this.onHelp,
   });
 
-  static const double half = 0.375;
+  static const double half = 0.372;
 
   /// Handle, one row and the bottom margin, as in the mock-up.
-  static const double collapsedHeight = 90;
+  static const double collapsedHeight = 88;
 
   final TrackingTheme theme;
   final DraggableScrollableController controller;
@@ -73,17 +74,50 @@ class HelperSheet extends StatelessWidget {
             16,
             0,
             16,
-            18 + MediaQuery.paddingOf(context).bottom,
+            16 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
-            Semantics(
+            _header(context),
+            if (snapshot != null)
+              _reveal(
+                from: collapsed,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: _details(snapshot!),
+                ),
+              ),
+            // Past the half stop only: the mock-up's half sheet has no "Get help".
+            if (snapshot != null && onHelp != null)
+              _reveal(
+                from: _middle.isEmpty ? collapsed : half,
+                child: Column(children: _help()),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  /// The handle over the first row. The handle answers over 48 dp; the row, drawn above it, wins
+  /// where the two overlap.
+  Widget _header(BuildContext context) {
+    final data = snapshot;
+    return Stack(
+      children: [
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Semantics(
               button: true,
               label: 'Resize helper details',
               child: InkWell(
                 key: const Key('sheet-handle'),
                 onTap: () => _step(context),
                 child: SizedBox(
-                  height: 24,
+                  width: 96,
+                  height: 48,
                   child: Align(
                     alignment: Alignment.topCenter,
                     child: Container(
@@ -99,27 +133,41 @@ class HelperSheet extends StatelessWidget {
                 ),
               ),
             ),
-            ..._content(),
-          ],
+          ),
         ),
-      ),
+        FadeSwitch(
+          alignment: Alignment.topCenter,
+          child: Padding(
+            key: ValueKey(data == null),
+            padding: EdgeInsets.only(top: data == null ? 24 : 22),
+            child: data == null ? _placeholders() : _row(data.helper),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _placeholders() => Shimmer(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Placeholder(theme: theme, margin: EdgeInsets.zero),
+        Placeholder(
+          theme: theme,
+          widthFactor: 0.5,
+          margin: const EdgeInsets.only(top: 8),
+        ),
+      ],
     ),
   );
 
-  List<Widget> _content() {
-    final data = snapshot;
-    if (data == null) {
-      return [
-        Placeholder(theme: theme),
-        Placeholder(theme: theme, widthFactor: 0.5),
-      ];
-    }
-    final helper = data.helper;
+  Widget _row(HelperSummary helper) {
     final name = helper.firstName;
     final rating = helper.rating;
     final photo = helper.photoUrl;
-    return [
-      Row(
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Row(
         children: [
           CircleAvatar(
             radius: 22,
@@ -158,28 +206,31 @@ class HelperSheet extends StatelessWidget {
             PrimaryButton(theme: theme, label: 'Call', onPressed: onCall!),
         ],
       ),
-      // Out of sight while collapsed, so that nothing is cut off at the bottom edge.
+    );
+  }
+
+  /// Fades its child in as the sheet rises above [from]; out of reach until then.
+  Widget _reveal({required double from, required Widget child}) =>
       ListenableBuilder(
         listenable: controller,
-        builder: (context, child) => Visibility(
-          visible: controller.isAttached && controller.size > collapsed + 0.01,
-          maintainSize: true,
-          maintainAnimation: true,
-          maintainState: true,
-          child: child!,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: _details(data),
-        ),
-      ),
-    ];
-  }
+        child: child,
+        builder: (context, child) {
+          final size = controller.isAttached ? controller.size : collapsed;
+          final shown = ((size - from - 0.005) / 0.04).clamp(0.0, 1.0);
+          return IgnorePointer(
+            ignoring: shown == 0,
+            child: ExcludeSemantics(
+              excluding: shown == 0,
+              child: Opacity(opacity: shown, child: child),
+            ),
+          );
+        },
+      );
 
   List<Widget> _details(TrackingSnapshot data) {
     final helper = data.helper;
     return [
-      const SizedBox(height: 12),
+      const SizedBox(height: 10),
       if (helper.serviceName != null)
         Text(
           helper.serviceName!,
@@ -198,17 +249,18 @@ class HelperSheet extends StatelessWidget {
             style: TextStyle(color: theme.inkMuted, fontSize: 13),
           ),
         ),
-      if (onHelp != null) ...[
-        const SizedBox(height: 96),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(Icons.help_outline, color: theme.ink),
-          title: Text('Get help', style: TextStyle(color: theme.ink)),
-          onTap: onHelp,
-        ),
-      ],
     ];
   }
+
+  List<Widget> _help() => [
+    Divider(height: 32, color: theme.hairline),
+    ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(Icons.help_outline, color: theme.ink),
+      title: Text('Get help', style: TextStyle(color: theme.ink)),
+      onTap: onHelp,
+    ),
+  ];
 }
 
 /// Assigned, on the way, arrived. The current one is marked by weight, not colour alone.

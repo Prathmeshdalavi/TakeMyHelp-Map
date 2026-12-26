@@ -164,7 +164,7 @@ void main() {
       await s.tester.tap(find.byKey(const Key('sheet-handle')));
       await s.tester.pumpAndSettle();
       await s.tester.tap(find.text('Show route'));
-      await s.tester.pump();
+      await s.tester.pumpAndSettle();
       expect(s.map.moves, ['fit']);
       expect(find.text('Show route'), findsNothing);
     });

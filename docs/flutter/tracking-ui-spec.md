@@ -1,7 +1,7 @@
 # Customer tracking: UI/UX specification (Phase 1)
 
 Status: **approved** (2026-12-26). The screen and state rules are implemented and widget-tested, not yet seen on a
-device. Still to come: shimmer and transitions (Phase 5).
+device.
 
 **Looks are set by the mock-ups,** [../design/tracking-mockups.html](../design/tracking-mockups.html), which
 win over this text. Differences are listed in
@@ -76,12 +76,13 @@ soft shadow (`ink` 12%, blur 24, y 8). Touch targets at least 48 dp, even where 
 
 ### Helper sheet
 
-Snap points: **collapsed** (90 dp plus the safe area), **half** (37.5%), **expanded** (70%). Drag
+Snap points: **collapsed** (90 dp plus the safe area), **half** (37.2%), **expanded** (70%). Drag
 anywhere on the header, or tap the handle; content scrolls when expanded.
 
 - Collapsed: initial or photo, first name, rating, Call.
 - Half: adds service name, a stage line (Assigned, On the way, Arrived) and the address label.
-- Expanded: adds "Get help" and any host-supplied rows. No prices, payment or cancellation here.
+- Expanded: adds "Get help", which appears once the sheet passes half, and any host-supplied rows. No prices,
+  payment or cancellation here.
 
 Call is shown only when the host supplies `onCallHelper`; the package never holds a phone number.
 
@@ -90,7 +91,8 @@ Call is shown only when the host supplies `onCallHelper`; the package never hold
 - Marker: glides from the previous to the new position along the route, over the time between updates
   (0.5 to 5 s). A jump over 500 m, or a return from stale, moves at once.
 - Heading: turns the short way round; unchanged below 5 m of movement.
-- Sheet and cards: 250 ms ease-out.
+- Sheet, cards, banner and pill: 250 ms fade and ease. Buttons shrink to 95% while pressed. Loading bars
+  shimmer. The helper marker fades in and out.
 - Reduced motion (`MediaQuery.disableAnimations`): no glide, pulse or sheet easing.
 
 ## 5. Camera

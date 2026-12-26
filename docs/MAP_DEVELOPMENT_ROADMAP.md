@@ -35,7 +35,7 @@ Made by the owner after Phase 0 (2026-12-26):
 | 2. Foundation              | Package scaffold, models, `TrackingSource`, state and freshness rules, theme, mock source, CI job | **Complete** (2026-12-26), run locally; CI not yet run                                                 |
 | 3. Screen                  | Map surface, markers, route, status card, sheet, controls, every state                            | **Code and widget tests complete** (2026-12-26). Open: Android build and a real map, waiting for a key |
 | 4. Movement and camera     | Scripted mock journey, marker motion, following and free camera, fault scenarios                  | **Code and tests complete** (2026-12-26). Open: check by hand on a device                              |
-| 5. Polish                  | Transitions, reduced motion, text scale, the five phone sizes, performance                        | Layout tests at each size; frame timing measured in profile mode                                       |
+| 5. Polish                  | Transitions, reduced motion, text scale, the five phone sizes, performance                        | **Code and tests complete** (2026-12-26). Open: frame timing in profile mode on a device               |
 | 6. Verification            | Full test run, device checklist, existing React checks re-run                                     | Results recorded from actual runs; anything untested listed                                            |
 | 7. Handoff                 | Final public API and integration guide                                                            | Reviewed                                                                                               |
 

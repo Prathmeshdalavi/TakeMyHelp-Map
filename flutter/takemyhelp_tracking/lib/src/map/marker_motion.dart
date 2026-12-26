@@ -101,6 +101,9 @@ class MarkerMotion {
   /// Below this the helper is standing, and the arrow does not turn.
   static const double turnBeyond = 5;
 
+  /// How far into a new stretch of road the arrow finishes turning.
+  static const double turnOver = 15;
+
   static const Duration shortest = Duration(milliseconds: 500);
   static const Duration longest = Duration(seconds: 5);
 
@@ -168,6 +171,7 @@ class MarkerMotion {
   void advance(double t) {
     if (_path.isEmpty) return;
     var left = _length(_path) * t.clamp(0, 1);
+    var before = _from;
     for (var i = 0; i < _path.length - 1; i++) {
       final a = _path[i];
       final b = _path[i + 1];
@@ -179,12 +183,13 @@ class MarkerMotion {
             a.latitude + (b.latitude - a.latitude) * s,
             a.longitude + (b.longitude - a.longitude) * s,
           ),
-          turn(_from, _bearing(a, b), math.min(1, t * 4)),
+          turn(before, _bearing(a, b), math.min(1, left / turnOver)),
           _path.sublist(i + 1),
         );
         return;
       }
       left -= leg;
+      if (leg > 0) before = _bearing(a, b);
     }
     final end = _path.last;
     _pose = MarkerPose(end, _to ?? _bearing(_path[_path.length - 2], end));
@@ -249,13 +254,21 @@ class _MovingMarkerState extends State<MovingMarker>
     if (old.assignmentId != widget.assignmentId) {
       _motion.reset();
       _aim();
-    } else if (!identical(old.fix, widget.fix)) {
+    } else if (!_sameReport(old.fix, widget.fix)) {
       _aim();
     } else if (!widget.glide && _clock.isAnimating) {
       _clock.stop();
       _motion.advance(1);
     }
   }
+
+  // A source that polls may send the last report again: the glide to it carries on.
+  static bool _sameReport(HelperFix? a, HelperFix? b) =>
+      identical(a, b) ||
+      (a != null &&
+          b != null &&
+          a.position == b.position &&
+          a.recordedAt == b.recordedAt);
 
   void _aim() {
     final fix = widget.fix;

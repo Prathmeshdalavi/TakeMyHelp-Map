@@ -30,31 +30,48 @@ One CSS pixel of the mock-up is one logical pixel (dp) in Flutter.
 
 ## Kept differences, for the owner to accept or reject
 
-| Element                   | Difference                                | Reason                                        |
-| ------------------------- | ----------------------------------------- | --------------------------------------------- |
-| Touch targets             | Buttons look 40 or 44 but respond over 48 | Accessibility; the look is unchanged          |
-| Back while loading        | Shown; the mock-up has no buttons         | Otherwise a slow load cannot be left          |
-| Reconnecting              | Small spinner in the offline banner       | Specification; the mock-up draws offline only |
-| Expanded sheet            | "Get help" below the half-height content  | Specification; the mock-up stops at half      |
-| Large text, short screens | Cards grow and scroll                     | The mock-up shows one size                    |
-| Arrived banner            | The whole banner opens the booking        | A 48 target without making the banner taller  |
-| Font                      | The app's font, not `system-ui`           | The screen follows the host theme             |
+| Element                   | Difference                                    | Reason                                        |
+| ------------------------- | --------------------------------------------- | --------------------------------------------- |
+| Touch targets             | Buttons look 40 or 44 but respond over 48     | Accessibility; the look is unchanged          |
+| Back while loading        | Shown; the mock-up has no buttons             | Otherwise a slow load cannot be left          |
+| Reconnecting              | Small spinner in the offline banner           | Specification; the mock-up draws offline only |
+| Expanded sheet            | "Get help" appears once the sheet passes half | Specification; the mock-up stops at half      |
+| Large text, short screens | Cards grow and scroll                         | The mock-up shows one size                    |
+| Arrived banner            | The whole banner opens the booking            | A 48 target without making the banner taller  |
+| Font                      | The app's font, not `system-ui`               | The screen follows the host theme             |
+| Zoom in                   | Drawn 2 higher than the mock-up               | Keeps the three 48 targets from overlapping   |
 
 ## Not drawn in the mock-ups
 
 Waiting for a position, tracking failed, map failed, visit completed, booking cancelled, and offline before
 any data. They reuse the same card, type sizes and colours.
 
+## Phase 5 corrections
+
+| Element                 | Was                              | Now, as the mock-up                   |
+| ----------------------- | -------------------------------- | ------------------------------------- |
+| Collapsed sheet         | 90                               | 88                                    |
+| Half sheet              | "Get help" showed on tall phones | Hidden until the sheet passes half    |
+| Offline banner          | 4 from the top                   | 12 from the top, over the card's edge |
+| Card heights            | About 5 short                    | 104, 90 and 72                        |
+| Zoom and locate spacing | Even                             | Location set apart                    |
+| Loading bars            | Card 82 high, sheet bars off     | Card 90, bars at the drawn places     |
+
+With large text the offline banner takes its own space, so that it does not hide the card.
+
 ## How it was checked
 
-The Flutter screen was rendered at 288 × 608 with the mock-up's data, over a drawn copy of its map, and
-compared state by state. The test renderer has no glyph for `★` and `→`; phones supply them from a fallback
-font, which still needs checking on a device.
+The rectangles of the cards, sheet, buttons, pill, banner and loading bars were read from the mock-up in a
+browser, and the same elements measured in the Flutter screen at 288 × 608 with the mock-up's data, in all
+eight states. They agree within 3 except where text decides the size: Roboto is wider than the mock-up's
+`system-ui`, so "You can call Ravi." wraps and that card is 80 high, not 62. The renders were also compared by
+eye over a drawn copy of the mock-up's map.
+
+The test renderer has no glyph for `★` and `→`; phones supply them from a fallback font, which still needs
+checking on a device.
 
 ## Not yet matched
 
-| Item                        | Phase                       |
-| --------------------------- | --------------------------- |
-| Map roads and colours       | Needs a real map and device |
-| Shimmer on the loading bars | 5                           |
-| Transitions between cards   | 5                           |
+| Item                  | Needs                 |
+| --------------------- | --------------------- |
+| Map roads and colours | A real map and device |

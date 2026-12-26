@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart' hide Placeholder;
 import '../state/view_state.dart';
 import '../theme/tracking_theme.dart';
 import 'format.dart';
+import 'motion.dart';
 import 'parts.dart';
 
 /// Headline, arrival time, distance and age, or their absence.
@@ -32,15 +33,18 @@ class StatusCard extends StatelessWidget {
       case TrackingPhase.loading:
         return TrackingCard(
           theme: theme,
+          padding: const EdgeInsets.all(16),
           child: Semantics(
             label: 'Loading tracking',
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Placeholder(theme: theme, widthFactor: 0.6),
-                Placeholder(theme: theme, widthFactor: 0.35, height: 28),
-              ],
+            child: Shimmer(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Placeholder(theme: theme, widthFactor: 0.6),
+                  Placeholder(theme: theme, widthFactor: 0.35, height: 28),
+                ],
+              ),
             ),
           ),
         );
@@ -54,14 +58,19 @@ class StatusCard extends StatelessWidget {
             children: [
               _headline('$name has arrived', size: 20),
               if (onViewBooking != null)
-                const Text('View booking ›', style: TextStyle(fontSize: 14)),
+                const Text(
+                  'View booking ›',
+                  style: TextStyle(fontSize: 14, height: 1.4),
+                ),
             ],
           ),
         );
         if (onViewBooking == null) return banner;
         return Semantics(
           button: true,
-          child: GestureDetector(onTap: onViewBooking, child: banner),
+          child: Pressable(
+            child: GestureDetector(onTap: onViewBooking, child: banner),
+          ),
         );
       case TrackingPhase.waitingForLocation:
         return _plain(
@@ -130,7 +139,7 @@ class StatusCard extends StatelessWidget {
               arrival,
               style: TextStyle(
                 fontSize: 30,
-                height: 1.2,
+                height: 1.4,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -159,12 +168,18 @@ class StatusCard extends StatelessWidget {
     header: true,
     child: Text(
       text,
-      style: TextStyle(fontSize: size, fontWeight: FontWeight.w700),
+      style: TextStyle(
+        fontSize: size,
+        height: 1.4,
+        fontWeight: FontWeight.w700,
+      ),
     ),
   );
 
-  Widget _muted(String text) =>
-      Text(text, style: TextStyle(fontSize: 13, color: theme.inkMuted));
+  Widget _muted(String text) => Text(
+    text,
+    style: TextStyle(fontSize: 13, height: 1.4, color: theme.inkMuted),
+  );
 
   Widget _textButton(String label, VoidCallback onPressed) => TextButton(
     style: TextButton.styleFrom(

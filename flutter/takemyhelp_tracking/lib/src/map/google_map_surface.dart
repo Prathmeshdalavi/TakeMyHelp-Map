@@ -76,7 +76,7 @@ class _GoogleTrackingMapState extends State<_GoogleTrackingMap> {
           icon: style == HelperMarkerStyle.live
               ? icons.helper
               : icons.helperStale,
-          alpha: style == HelperMarkerStyle.faded ? 0.4 : 1,
+          alpha: data.helperOpacity.clamp(0.0, 1.0),
           anchor: const Offset(0.5, 0.5),
           rotation: data.heading,
           flat: true,

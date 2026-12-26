@@ -21,6 +21,7 @@ class TrackingMapData {
     this.helper,
     this.heading = 0,
     this.helperStyle = HelperMarkerStyle.hidden,
+    this.helperOpacity = 1,
     this.route = const [],
     this.routeDimmed = false,
     this.showMyLocation = false,
@@ -32,6 +33,9 @@ class TrackingMapData {
   final LatLng? helper;
   final double heading;
   final HelperMarkerStyle helperStyle;
+
+  /// Lower when faded, and in between while it changes.
+  final double helperOpacity;
 
   /// Empty when no route may be shown.
   final List<LatLng> route;
