@@ -1,0 +1,594 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:takemyhelp_maps_host/takemyhelp_maps_host.dart';
+
+import '../data/location.dart';
+import '../data/tracking_models.dart';
+import '../data/tracking_source.dart';
+import '../map/camera.dart';
+import '../map/google_map_surface.dart';
+import '../map/map_surface.dart';
+import '../state/freshness.dart';
+import '../state/tracking_controller.dart';
+import '../state/view_state.dart';
+import '../theme/tracking_theme.dart';
+import 'helper_sheet.dart';
+import 'parts.dart';
+import 'status_card.dart';
+
+/// The full-screen tracking experience. The app supplies the data and what the buttons do.
+///
+/// A button whose callback is null is not shown. The screen never holds a phone number or a token.
+class TrackingScreen extends StatefulWidget {
+  const TrackingScreen({
+    super.key,
+    required this.source,
+    this.onBack,
+    this.onHelp,
+    this.onCallHelper,
+    this.onViewBooking,
+    this.locate,
+    this.onOpenSettings,
+    this.onOpenLocationSettings,
+    this.theme = const TrackingTheme.takeMyHelp(),
+    this.freshness = const FreshnessPolicy(),
+    this.loadTimeout = const Duration(seconds: 15),
+    this.mapBuilder = googleTrackingMap,
+    this.clock = DateTime.now,
+  });
+
+  /// The screen does not dispose it.
+  final TrackingSource source;
+  final VoidCallback? onBack;
+  final VoidCallback? onHelp;
+  final VoidCallback? onCallHelper;
+  final VoidCallback? onViewBooking;
+
+  /// Reads the customer's own position, asking for permission if needed. Throws
+  /// [TrackingLocationException].
+  final Future<LatLng> Function()? locate;
+
+  /// Opens the app's permission settings.
+  final VoidCallback? onOpenSettings;
+
+  /// Opens the phone's location switch.
+  final VoidCallback? onOpenLocationSettings;
+  final TrackingTheme theme;
+  final FreshnessPolicy freshness;
+  final Duration loadTimeout;
+  final TrackingMapBuilder mapBuilder;
+  final DateTime Function() clock;
+
+  @override
+  State<TrackingScreen> createState() => _TrackingScreenState();
+}
+
+class _TrackingScreenState extends State<TrackingScreen> {
+  static const double _compactHeight = 700;
+
+  late TrackingController _controller;
+  final _camera = TrackingCamera();
+  final _sheet = DraggableScrollableController();
+  final _sheetSize = ValueNotifier<double>(0);
+  Timer? _mapTimer;
+  int _mapAttempt = 0;
+  bool _mapReady = false;
+  bool _mapFailed = false;
+  bool _locating = false;
+  bool _located = false;
+
+  TrackingTheme get theme => widget.theme;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = _create();
+    _startMapTimer();
+  }
+
+  TrackingController _create() => TrackingController(
+    widget.source,
+    freshness: widget.freshness,
+    loadTimeout: widget.loadTimeout,
+    clock: widget.clock,
+  )..start();
+
+  @override
+  void didUpdateWidget(TrackingScreen old) {
+    super.didUpdateWidget(old);
+    if (old.source != widget.source) {
+      _controller.dispose();
+      _controller = _create();
+      _camera.showRoute();
+    }
+  }
+
+  @override
+  void dispose() {
+    _mapTimer?.cancel();
+    _controller.dispose();
+    _camera.dispose();
+    _sheet.dispose();
+    _sheetSize.dispose();
+    super.dispose();
+  }
+
+  // The time runs only once there is something to show: the map waits for the home position.
+  void _startMapTimer() {
+    _mapTimer?.cancel();
+    void begin() {
+      if (_controller.state.snapshot == null || _mapReady) return;
+      _controller.removeListener(begin);
+      _mapTimer = Timer(widget.loadTimeout, () {
+        if (mounted && !_mapReady) setState(() => _mapFailed = true);
+      });
+    }
+
+    _controller.addListener(begin);
+    begin();
+  }
+
+  void _onMapReady(TrackingMapDriver driver) {
+    _mapReady = true;
+    _mapTimer?.cancel();
+    _camera.attach(driver);
+  }
+
+  void _retryMap() {
+    setState(() {
+      _mapFailed = false;
+      _mapReady = false;
+      _mapAttempt++;
+    });
+    _camera.detach();
+    _startMapTimer();
+  }
+
+  Future<void> _findMe() async {
+    final locate = widget.locate!;
+    setState(() => _locating = true);
+    try {
+      final here = await locate();
+      if (!mounted) return;
+      setState(() => _located = true);
+      _camera.lookAt(here);
+    } on TrackingLocationException catch (e) {
+      if (mounted) _explain(e.problem);
+    } catch (_) {
+      if (mounted) _explain(TrackingLocationProblem.unavailable);
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  void _explain(TrackingLocationProblem problem) {
+    final (message, action, open) = switch (problem) {
+      TrackingLocationProblem.denied => (
+        'Allow location to see yourself on the map. Tracking works without it.',
+        null,
+        null,
+      ),
+      TrackingLocationProblem.blocked => (
+        'Location is blocked for TakeMyHelp. Tracking still works without it.',
+        'Open settings',
+        widget.onOpenSettings,
+      ),
+      TrackingLocationProblem.serviceOff => (
+        "Your phone's location is turned off. Tracking still works without it.",
+        'Turn on location',
+        widget.onOpenLocationSettings,
+      ),
+      TrackingLocationProblem.unavailable => (
+        "We couldn't find your location. Tracking still works without it.",
+        null,
+        null,
+      ),
+    };
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: theme.surface,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Show where you are',
+                style: TextStyle(
+                  color: theme.ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(message, style: TextStyle(color: theme.inkMuted)),
+              const SizedBox(height: 16),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 16,
+                children: [
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: theme.ink,
+                      minimumSize: const Size(48, 48),
+                    ),
+                    onPressed: () => Navigator.of(sheet).pop(),
+                    child: const Text('Not now'),
+                  ),
+                  if (action != null && open != null)
+                    PrimaryButton(
+                      theme: theme,
+                      label: action,
+                      onPressed: () {
+                        Navigator.of(sheet).pop();
+                        open();
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFFECECEC),
+    body: ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) => LayoutBuilder(builder: _layout),
+    ),
+  );
+
+  Widget _layout(BuildContext context, BoxConstraints box) {
+    final state = _controller.state;
+    final media = MediaQuery.of(context);
+    final safe = media.padding;
+    final height = box.maxHeight;
+    final textScale = media.textScaler.scale(14) / 14;
+
+    if (state.phase == TrackingPhase.ended) return _ended(state);
+
+    final landscape = box.maxWidth > height;
+    final expanded = landscape ? 0.6 : 0.7;
+    final collapsedHeight = 108 * textScale.clamp(1.0, 1.6) + safe.bottom;
+    final collapsed = math.min(collapsedHeight / height, expanded - 0.05);
+    // The covered part of the map. It does not follow the sheet, so dragging cannot move the camera.
+    final padding = EdgeInsets.only(
+      top: safe.top + 64 + 100 * textScale.clamp(1.0, 2.0),
+      bottom: collapsed * height,
+    );
+    final canCall = widget.onCallHelper != null;
+
+    return Stack(
+      children: [
+        Positioned.fill(child: _map(state, padding)),
+        if (_mapFailed)
+          Positioned.fill(child: _mapError(padding))
+        else if (!_mapReady && state.snapshot != null)
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: Center(
+                child: CircularProgressIndicator(semanticsLabel: 'Loading map'),
+              ),
+            ),
+          ),
+        _controls(state, height, collapsed),
+        Positioned(
+          left: 12,
+          right: 12,
+          top: safe.top + 8,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  if (widget.onBack != null) _back(),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child:
+                        state.phase == TrackingPhase.networkLost &&
+                            state.snapshot != null
+                        ? _OfflineBanner(
+                            theme: theme,
+                            reconnecting: state.reconnecting,
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                  const SizedBox(width: 8),
+                  if (widget.onHelp != null)
+                    RoundButton(
+                      theme: theme,
+                      icon: Icons.help_outline,
+                      label: 'Help',
+                      onPressed: widget.onHelp!,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              // Very large text may not fit above the sheet, so the card can scroll.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: math.max(
+                    96,
+                    height * (1 - collapsed) - safe.top - 72,
+                  ),
+                ),
+                child: SingleChildScrollView(
+                  clipBehavior: Clip.none,
+                  child: StatusCard(
+                    theme: theme,
+                    state: state,
+                    compact: height < _compactHeight,
+                    canCall: canCall,
+                    onRetry: _controller.retry,
+                    onViewBooking: widget.onViewBooking,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        NotificationListener<DraggableScrollableNotification>(
+          onNotification: (n) {
+            _sheetSize.value = n.extent;
+            return false;
+          },
+          child: HelperSheet(
+            theme: theme,
+            controller: _sheet,
+            collapsed: collapsed,
+            expanded: expanded,
+            snapshot: state.snapshot,
+            onCall: widget.onCallHelper,
+            onHelp: widget.onHelp,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _map(TrackingViewState state, EdgeInsets padding) => Listener(
+    // The plugin does not say who moved the camera, so a touch on the map is what counts.
+    onPointerDown: (_) => _camera.release(),
+    child: ValueListenableBuilder<HelperFix?>(
+      valueListenable: _controller.helperFix,
+      builder: (context, fix, _) {
+        final snapshot = state.snapshot;
+        final shown = state.marker == HelperMarkerStyle.hidden ? null : fix;
+        final route = state.showRoute
+            ? snapshot!.route!.path
+            : const <LatLng>[];
+        if (snapshot != null) {
+          _camera.offer(
+            '${snapshot.assignmentId}/${shown != null}/${route.isNotEmpty}',
+            [snapshot.home, ?shown?.position, ...route],
+          );
+        }
+        return KeyedSubtree(
+          key: ValueKey(_mapAttempt),
+          child: widget.mapBuilder(
+            context,
+            TrackingMapData(
+              home: snapshot?.home,
+              helper: shown?.position,
+              heading: shown?.headingDegrees ?? 0,
+              helperStyle: state.marker,
+              route: route,
+              routeDimmed: state.routeDimmed,
+              showMyLocation: _located,
+              padding: padding,
+              theme: theme,
+            ),
+            _onMapReady,
+          ),
+        );
+      },
+    ),
+  );
+
+  /// Zoom, my location and "Show route", riding above the sheet and hidden when there is no room.
+  Widget _controls(TrackingViewState state, double height, double collapsed) =>
+      ValueListenableBuilder<double>(
+        valueListenable: _sheetSize,
+        builder: (context, size, _) {
+          final sheetHeight = math.max(size, collapsed) * height;
+          final buttons = widget.locate == null ? 2 : 3;
+          final room = height - sheetHeight - 12;
+          final fits = room - buttons * 56 > height * 0.25;
+          if (!fits || state.snapshot == null || _mapFailed) {
+            return const Positioned(left: 0, top: 0, child: SizedBox.shrink());
+          }
+          return Positioned(
+            left: 12,
+            right: 12,
+            bottom: sheetHeight + 12,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                ListenableBuilder(
+                  listenable: _camera,
+                  builder: (context, _) => _camera.mode == CameraMode.free
+                      ? _ShowRoute(theme: theme, onPressed: _camera.showRoute)
+                      : const SizedBox.shrink(),
+                ),
+                const Spacer(),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 8,
+                  children: [
+                    RoundButton(
+                      theme: theme,
+                      icon: Icons.add,
+                      label: 'Zoom in',
+                      onPressed: _camera.zoomIn,
+                    ),
+                    RoundButton(
+                      theme: theme,
+                      icon: Icons.remove,
+                      label: 'Zoom out',
+                      onPressed: _camera.zoomOut,
+                    ),
+                    if (widget.locate != null)
+                      RoundButton(
+                        theme: theme,
+                        icon: Icons.my_location,
+                        label: 'My location',
+                        busy: _locating,
+                        onPressed: _findMe,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      );
+
+  Widget _back() => RoundButton(
+    theme: theme,
+    icon: Icons.arrow_back,
+    label: 'Back',
+    onPressed: widget.onBack!,
+  );
+
+  Widget _mapError(EdgeInsets padding) => ColoredBox(
+    color: const Color(0xFFECECEC),
+    child: Padding(
+      padding: padding,
+      child: Center(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'The map could not load',
+                style: TextStyle(color: theme.ink),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: theme.ink),
+                onPressed: _retryMap,
+                child: const Text('Reload map'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _ended(TrackingViewState state) {
+    final cancelled = state.snapshot!.stage == TrackingStage.cancelled;
+    return SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: TrackingCard(
+            theme: theme,
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  cancelled
+                      ? Icons.cancel_outlined
+                      : Icons.check_circle_outline,
+                  size: 48,
+                  color: theme.primary,
+                ),
+                const SizedBox(height: 12),
+                Semantics(
+                  liveRegion: true,
+                  header: true,
+                  child: Text(
+                    cancelled ? 'Booking cancelled' : 'Visit completed',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (widget.onBack != null) ...[
+                  const SizedBox(height: 16),
+                  PrimaryButton(
+                    theme: theme,
+                    label: 'Back',
+                    onPressed: widget.onBack!,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ShowRoute extends StatelessWidget {
+  const _ShowRoute({required this.theme, required this.onPressed});
+
+  final TrackingTheme theme;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton.icon(
+    style: FilledButton.styleFrom(
+      backgroundColor: theme.surface,
+      foregroundColor: theme.ink,
+      minimumSize: const Size(48, 48),
+      elevation: 4,
+    ),
+    onPressed: onPressed,
+    icon: const Icon(Icons.route),
+    label: const Text('Show route'),
+  );
+}
+
+class _OfflineBanner extends StatelessWidget {
+  const _OfflineBanner({required this.theme, required this.reconnecting});
+
+  final TrackingTheme theme;
+  final bool reconnecting;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: theme.ink,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (reconnecting) ...[
+            SizedBox.square(
+              dimension: 14,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: theme.surface,
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Flexible(
+            child: Text(
+              "You're offline. Showing the last update.",
+              textAlign: TextAlign.center,
+              style: TextStyle(color: theme.surface, fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}

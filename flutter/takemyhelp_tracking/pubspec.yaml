@@ -1,0 +1,23 @@
+name: takemyhelp_tracking
+description: Customer tracking of an assigned TakeMyHelp helper. Data comes from the host app through a TrackingSource.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.7
+  flutter: '>=3.47.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The apps use the decoupled Material library, so the widgets here must too to follow their theme.
+  material_ui: ^1.11.1
+  google_maps_flutter: ^2.20.0
+  # An app overrides this with its own copy, as for takemyhelp_maps.
+  takemyhelp_maps_host:
+    path: ../takemyhelp_maps_host
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
