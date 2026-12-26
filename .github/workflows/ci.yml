@@ -112,17 +112,22 @@ jobs:
 
       - name: Get dependencies
         run: |
-          for package in takemyhelp_maps_host takemyhelp_maps takemyhelp_maps/example; do
+          for package in takemyhelp_maps_host takemyhelp_maps takemyhelp_maps/example takemyhelp_tracking takemyhelp_tracking/example; do
             (cd "flutter/$package" && flutter pub get)
           done
       # Not takemyhelp_maps_host: its files must stay identical to the main app, however it formats them.
       - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed flutter/takemyhelp_maps flutter/host_compat
+        run: dart format --output=none --set-exit-if-changed flutter/takemyhelp_maps flutter/takemyhelp_tracking flutter/host_compat
       - name: Analyze
         run: |
-          for package in takemyhelp_maps_host takemyhelp_maps takemyhelp_maps/example; do
+          for package in takemyhelp_maps_host takemyhelp_maps takemyhelp_maps/example takemyhelp_tracking takemyhelp_tracking/example; do
             (cd "flutter/$package" && flutter analyze)
           done
       - name: Test
         working-directory: flutter/takemyhelp_maps
         run: flutter test
+      - name: Test tracking
+        run: |
+          for package in takemyhelp_tracking takemyhelp_tracking/example; do
+            (cd "flutter/$package" && flutter test)
+          done
