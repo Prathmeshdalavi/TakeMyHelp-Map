@@ -4,10 +4,13 @@ import type { LatLng, PlaceSuggestion, SelectedPlace } from '@takemyhelp/map-typ
 import { Icon } from '../../components/Icon';
 import { Spinner } from '../../components/ui';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
-import type { PlacesService } from '../../services/places';
+import type { PlacesService } from '@takemyhelp/places-engine';
+
+/** The slice of the places service the search box needs. */
+export type SearchPlaces = Pick<PlacesService, 'suggest' | 'resolve'>;
 
 interface Props {
-  places: PlacesService | null;
+  places: SearchPlaces | null;
   recent: SelectedPlace[];
   /** Text shown when not editing, usually the selected address. */
   displayValue?: string | undefined;
@@ -20,6 +23,9 @@ interface Props {
   onUseCurrent?: () => void;
   onClearRecent?: () => void;
   onError?: (message: string) => void;
+  autoFocus?: boolean;
+  /** Fallback when Enter is pressed with no suggestion (forward geocoding). */
+  onSubmitText?: (text: string) => Promise<SelectedPlace>;
 }
 
 type Option =
@@ -40,6 +46,8 @@ export function SearchBar({
   onUseCurrent,
   onClearRecent,
   onError,
+  autoFocus,
+  onSubmitText,
 }: Props) {
   const [query, setQuery] = useState(displayValue ?? '');
   const [open, setOpen] = useState(false);
@@ -150,6 +158,17 @@ export function SearchBar({
       if (option) {
         e.preventDefault();
         void choose(option);
+      } else if (onSubmitText && query.trim().length >= 3 && !busy) {
+        e.preventDefault();
+        setResolving(true);
+        setFailed(null);
+        onSubmitText(query)
+          .then(finish)
+          .catch((err: Error) => {
+            setFailed(err.message);
+            onError?.(err.message);
+          })
+          .finally(() => setResolving(false));
       }
     } else if (e.key === 'Escape') {
       setOpen(false);
@@ -176,6 +195,7 @@ export function SearchBar({
           aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
           autoComplete="off"
           spellCheck={false}
+          autoFocus={autoFocus}
           placeholder={placeholder}
           value={query}
           disabled={!places}

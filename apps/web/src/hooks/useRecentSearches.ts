@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { SelectedPlace } from '@takemyhelp/map-types';
 import { RECENT_SEARCHES_KEY, RECENT_SEARCHES_LIMIT } from '@takemyhelp/map-config';
-import { readJson, writeJson } from '../lib/storage';
+import { readJson, writeJson } from '@takemyhelp/map-utils';
 
 export function useRecentSearches() {
   const [recent, setRecent] = useState<SelectedPlace[]>(() =>

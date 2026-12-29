@@ -15,7 +15,11 @@ coverage/
 *.key
 *.p12
 *.jks
+*.keystore
 secrets/
+key.properties
+local.properties
+Secrets.xcconfig
 google-services.json
 GoogleService-Info.plist
 *-service-account*.json
@@ -38,3 +42,12 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# Flutter library lockfiles
+integrations/flutter/**/pubspec.lock
+# Flutter Maps package and example lockfiles (libraries)
+flutter/**/pubspec.lock
+
+# Integration test working folders
+apps/web/integration/.tmp/
+.host-app/

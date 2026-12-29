@@ -1,0 +1,20 @@
+name: takemyhelp_maps_worker
+description: Worker-app map layer for TakeMyHelp (throttled location publishing, route display).
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.5.0
+  flutter: '>=3.24.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  google_maps_flutter: ^2.10.0
+  takemyhelp_maps_core:
+    path: ../core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0

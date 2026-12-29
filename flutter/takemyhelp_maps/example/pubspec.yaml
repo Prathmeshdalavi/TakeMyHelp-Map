@@ -1,0 +1,20 @@
+name: maps_example
+description: Runs the takemyhelp_maps components with sample data.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.11.1
+  takemyhelp_maps:
+    path: ../
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

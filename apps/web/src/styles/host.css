@@ -1,0 +1,66 @@
+/* Layout of the components embedded in the host dashboard. Colours come from maps.css. */
+.tmh-root.tmh-host {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  background: transparent;
+}
+.tmh-host__map {
+  position: relative;
+  height: clamp(280px, 52vh, 520px);
+  overflow: hidden;
+  border: 1px solid var(--tmh-line);
+  border-radius: var(--tmh-radius);
+  background: var(--tmh-subtle);
+}
+.tmh-host__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tmh-host__input {
+  flex: 1 1 220px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--tmh-line);
+  border-radius: 10px;
+  background: var(--tmh-surface);
+}
+.tmh-root .tmh-host__button {
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--tmh-line);
+  border-radius: 10px;
+  background: var(--tmh-surface);
+  font-weight: 600;
+}
+.tmh-host__problem {
+  color: var(--tmh-danger);
+}
+.tmh-host__status {
+  color: var(--tmh-muted);
+}
+.tmh-host__zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tmh-root .tmh-host__zone {
+  display: grid;
+  text-align: left;
+  padding: 6px 12px;
+  border: 1px solid var(--tmh-line);
+  border-radius: 10px;
+  background: var(--tmh-surface);
+}
+.tmh-host__zone small {
+  color: var(--tmh-muted);
+}
+.tmh-root .tmh-host__zone[aria-pressed='true'] {
+  border-color: var(--tmh-accent);
+  background: var(--tmh-accent-soft);
+}

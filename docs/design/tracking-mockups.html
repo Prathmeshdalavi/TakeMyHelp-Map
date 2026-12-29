@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tracking mock-ups</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #f3f3f3;
+        color: #111;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, 300px);
+        gap: 24px;
+        justify-content: center;
+      }
+      h1 {
+        text-align: center;
+        font-size: 18px;
+      }
+      h2 {
+        font-size: 14px;
+        margin: 0 0 8px;
+      }
+      .phone {
+        position: relative;
+        width: 300px;
+        height: 620px;
+        overflow: hidden;
+        border-radius: 32px;
+        border: 6px solid #111;
+        box-sizing: border-box;
+        background: #ececec;
+      }
+      svg.map {
+        position: absolute;
+        inset: 0;
+      }
+      .card,
+      .sheet,
+      .round,
+      .pill,
+      .banner {
+        position: absolute;
+        background: #fff;
+        box-shadow: 0 8px 24px rgb(17 17 17 / 0.12);
+      }
+      .card {
+        top: 56px;
+        left: 12px;
+        right: 12px;
+        border-radius: 20px;
+        padding: 12px 16px;
+      }
+      .eta {
+        font-size: 30px;
+        font-weight: 700;
+      }
+      .muted {
+        color: #696969;
+        font-size: 13px;
+      }
+      .sheet {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        border-radius: 28px 28px 0 0;
+        padding: 8px 16px 20px;
+      }
+      .handle {
+        width: 36px;
+        height: 4px;
+        margin: 0 auto 12px;
+        border-radius: 2px;
+        background: #ddd;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: #fff2eb;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+      }
+      .button {
+        margin-left: auto;
+        padding: 12px 20px;
+        border-radius: 12px;
+        background: linear-gradient(90deg, #ff6200, #ff8133);
+        font-weight: 600;
+      }
+      .round {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 18px;
+      }
+      .pill {
+        left: 12px;
+        padding: 10px 16px;
+        border-radius: 24px;
+        font-weight: 600;
+      }
+      .banner {
+        top: 12px;
+        left: 56px;
+        right: 56px;
+        padding: 8px;
+        border-radius: 12px;
+        background: #111;
+        color: #fff;
+        text-align: center;
+        font-size: 12px;
+      }
+      .arrived {
+        background: linear-gradient(90deg, #ff6200, #ff8133);
+      }
+      .shim {
+        height: 14px;
+        margin: 8px 0;
+        border-radius: 7px;
+        background: #e8e8e8;
+      }
+      .dialog {
+        bottom: 0;
+        z-index: 2;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>TakeMyHelp tracking: Phase 1 mock-ups (sample data, drawn map)</h1>
+    <main id="screens"></main>
+    <script>
+      const map = ({ helper = 1, route = 'live', free = false, lift = 0, at = '60 230' } = {}) => `
+        <svg class="map" viewBox="0 0 288 608" aria-hidden="true">
+          <path d="M-10 200H300M-10 330H300M-10 430H300M60 0V620M170 0V620M250 0V620"
+            stroke="#fff" stroke-width="12" fill="none"/>
+          ${
+            route
+              ? `<path d="M60 230V330H170V390" fill="none" stroke="#fff" stroke-width="9"/>
+          <path d="M60 230V330H170V390" fill="none" stroke="${route === 'live' ? '#FF6200' : '#a0a0a0'}" stroke-width="5"/>`
+              : ''
+          }
+          ${
+            helper
+              ? `<g opacity="${helper}" transform="translate(${at})">
+            <circle r="20" fill="${route === 'stale' || helper < 1 ? '#a0a0a0' : '#FF6200'}" stroke="#fff" stroke-width="4"/>
+            <path d="M0 10L-7 -7L0 -3L7 -7Z" fill="#111"/></g>`
+              : ''
+          }
+          <g transform="translate(170 390)"><path d="M0 0C-6 -10 -15 -16 -15 -26a15 15 0 1 1 30 0C15 -16 6 -10 0 0Z" fill="#111"/>
+            <path d="M-7 -27L0 -33L7 -27V-20H-7Z" fill="#fff"/></g>
+        </svg>
+        <span class="round" style="top:8px;left:8px">&#8249;</span>
+        <span class="round" style="top:8px;right:8px">?</span>
+        <span class="round" style="right:12px;bottom:${212 + lift}px">+</span>
+        <span class="round" style="right:12px;bottom:${166 + lift}px">&#8722;</span>
+        <span class="round" style="right:12px;bottom:${112 + lift}px">&#9678;</span>
+        ${free ? `<span class="pill" style="bottom:${112 + lift}px">Show route</span>` : ''}`;
+
+      const card = (title, eta, note) => `<div class="card"><strong>${title}</strong>
+        ${eta ? `<div class="eta">${eta}</div>` : ''}<div class="muted">${note}</div></div>`;
+
+      const sheet = (extra = '') => `<div class="sheet"><div class="handle"></div>
+        <div class="row"><span class="avatar">R</span><span><strong>Ravi</strong><br>
+        <span class="muted">&#9733; 4.8</span></span><span class="button">Call</span></div>${extra}</div>`;
+
+      const screens = {
+        'Live, following':
+          map() + card('Ravi is on the way', '8 min', '1.4 km &middot; Updated just now') + sheet(),
+        'Sheet at half, map moved by user':
+          map({ free: true, lift: 140 }) +
+          card('Ravi is on the way', '8 min', '1.4 km &middot; Updated just now') +
+          sheet(
+            '<p><strong>Home cleaning</strong><br><span class="muted">Assigned &rarr; <b>On the way</b> &rarr; Arrived</span></p><p class="muted">Home &middot; Sample address</p><br><br>',
+          ),
+        Loading:
+          '<div class="card"><div class="shim" style="width:60%"></div><div class="shim" style="width:35%;height:28px"></div></div><div class="sheet"><div class="handle"></div><div class="shim"></div><div class="shim" style="width:50%"></div></div>',
+        'Stale location':
+          map({ route: 'stale' }) +
+          card('Ravi is on the way', 'about 8 min', '1.4 km &middot; Last seen 2 min ago') +
+          sheet(),
+        'Helper offline':
+          map({ helper: 0.4, route: null }) +
+          card("We can't see Ravi's location", '', 'Last seen 6 min ago. You can call Ravi.') +
+          sheet(),
+        'Network disconnected':
+          map({ route: 'stale' }) +
+          '<div class="banner">You&#39;re offline. Showing the last update.</div>' +
+          card('Ravi was on the way', 'about 8 min', 'Updated 1 min ago') +
+          sheet(),
+        'Permission blocked':
+          map() +
+          card('Ravi is on the way', '8 min', '1.4 km &middot; Updated just now') +
+          '<div class="sheet dialog"><div class="handle"></div><strong>Show where you are</strong><p class="muted">Location is blocked for TakeMyHelp. Tracking still works without it.</p><div class="row"><span>Not now</span><span class="button">Open settings</span></div></div>',
+        Arrived:
+          map({ route: null, at: '138 385' }) +
+          '<div class="card arrived"><strong style="font-size:20px">Ravi has arrived</strong><div>View booking &rsaquo;</div></div>' +
+          sheet(),
+      };
+
+      document.getElementById('screens').innerHTML = Object.entries(screens)
+        .map(
+          ([name, body]) => `<section><h2>${name}</h2><div class="phone">${body}</div></section>`,
+        )
+        .join('');
+    </script>
+  </body>
+</html>

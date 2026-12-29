@@ -2,8 +2,7 @@ import { TRAVEL_MODES } from '@takemyhelp/map-config';
 import type { LatLng, RouteOption, SelectedPlace, TravelMode } from '@takemyhelp/map-types';
 import { Icon, type IconName } from '../../components/Icon';
 import { ErrorState } from '../../components/ui';
-import type { PlacesService } from '../../services/places';
-import { SearchBar } from '../search/SearchBar';
+import { SearchBar, type SearchPlaces } from '../search/SearchBar';
 import { RouteSelector } from './RouteSelector';
 
 const MODE_ICON: Record<TravelMode, IconName> = {
@@ -15,7 +14,7 @@ const MODE_ICON: Record<TravelMode, IconName> = {
 };
 
 interface Props {
-  places: PlacesService | null;
+  places: SearchPlaces | null;
   recent: SelectedPlace[];
   bias?: LatLng | undefined;
   origin: SelectedPlace | null;

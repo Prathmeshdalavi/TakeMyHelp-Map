@@ -6,7 +6,7 @@ import type { ExpertViewModel } from '@takemyhelp/map-types';
 import TakemyhelpMaps from '../federation/TakemyhelpMaps';
 import { NearbyWorkersPanel } from './nearby/NearbyWorkersPanel';
 import { SearchBar } from './search/SearchBar';
-import type { PlacesService } from '../services/places';
+import type { SearchPlaces } from './search/SearchBar';
 
 const base = {
   configured: true,
@@ -80,7 +80,7 @@ describe('SearchBar', () => {
       location: { lat: 19.11, lng: 72.87 },
       source: 'search' as const,
     };
-    const places: PlacesService = {
+    const places: SearchPlaces = {
       suggest: vi.fn(() =>
         Promise.resolve([
           {
@@ -105,7 +105,7 @@ describe('SearchBar', () => {
     const recent = [
       { address: 'Powai, Mumbai', location: { lat: 1, lng: 1 }, source: 'search' as const },
     ];
-    const places: PlacesService = {
+    const places: SearchPlaces = {
       suggest: vi.fn(() => Promise.reject(new Error('Places API (New) is not enabled'))),
       resolve: vi.fn(),
     };

@@ -5,7 +5,15 @@ import { Icon } from '../../components/Icon';
 import { Spinner } from '../../components/ui';
 import { MapTypeSelector } from './MapTypeSelector';
 
-export function MapControls({ onLocate, locating }: { onLocate: () => void; locating: boolean }) {
+export function MapControls({
+  onLocate,
+  locating,
+  onMapTypeChange,
+}: {
+  onLocate: () => void;
+  locating: boolean;
+  onMapTypeChange?: (id: MapTypeId) => void;
+}) {
   const map = useMap();
   const [mapType, setMapType] = useState<MapTypeId>('roadmap');
 
@@ -17,6 +25,7 @@ export function MapControls({ onLocate, locating }: { onLocate: () => void; loca
         value={mapType}
         onChange={(id) => {
           setMapType(id);
+          onMapTypeChange?.(id);
           map?.setMapTypeId(id);
         }}
       />

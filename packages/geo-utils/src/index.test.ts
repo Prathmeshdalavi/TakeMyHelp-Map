@@ -6,7 +6,9 @@ import {
   formatDuration,
   haversineKm,
   isValidLatLng,
+  isInsideZone,
   parseDurationSeconds,
+  pointInPolygon,
 } from './index';
 
 describe('isValidLatLng', () => {
@@ -61,4 +63,24 @@ describe('decodePolyline', () => {
     expect(pts[2]).toEqual({ lat: 43.252, lng: -126.453 });
   });
   it('returns [] for empty input', () => expect(decodePolyline('')).toEqual([]));
+});
+
+describe('service zones', () => {
+  const square = [
+    { lat: 0, lng: 0 },
+    { lat: 0, lng: 2 },
+    { lat: 2, lng: 2 },
+    { lat: 2, lng: 0 },
+  ];
+  it('pointInPolygon', () => {
+    expect(pointInPolygon({ lat: 1, lng: 1 }, square)).toBe(true);
+    expect(pointInPolygon({ lat: 3, lng: 1 }, square)).toBe(false);
+    expect(pointInPolygon({ lat: 1, lng: 1 }, square.slice(0, 2))).toBe(false);
+  });
+  it('isInsideZone handles circles and polygons', () => {
+    const circle = { id: 'c', kind: 'circle' as const, center: { lat: 19, lng: 72 }, radiusKm: 3 };
+    expect(isInsideZone({ lat: 19.01, lng: 72 }, circle)).toBe(true);
+    expect(isInsideZone({ lat: 19.1, lng: 72 }, circle)).toBe(false);
+    expect(isInsideZone({ lat: 1, lng: 1 }, { id: 'p', kind: 'polygon', path: square })).toBe(true);
+  });
 });

@@ -9,6 +9,8 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/build/**',
       '**/.turbo/**',
+      '**/.tmp/**',
+      '.host-app/**',
       'integrations/flutter-*/**',
     ],
   },

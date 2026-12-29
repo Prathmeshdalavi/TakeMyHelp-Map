@@ -5,33 +5,41 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "pnpm typecheck && vite build && node scripts/verify-dist.mjs",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:integration": "vitest run --config integration/vitest.config.ts"
   },
   "dependencies": {
     "@googlemaps/markerclusterer": "^2.6.2",
+    "@takemyhelp/api-client": "workspace:*",
+    "@takemyhelp/geo-utils": "workspace:*",
+    "@takemyhelp/location-engine": "workspace:*",
+    "@takemyhelp/map-config": "workspace:*",
+    "@takemyhelp/map-types": "workspace:*",
+    "@takemyhelp/map-utils": "workspace:*",
+    "@takemyhelp/places-engine": "workspace:*",
+    "@takemyhelp/routing-engine": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
     "@vis.gl/react-google-maps": "^1.10.2",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "@takemyhelp/map-types": "workspace:*",
-    "@takemyhelp/map-config": "workspace:*",
-    "@takemyhelp/geo-utils": "workspace:*",
-    "@takemyhelp/api-client": "workspace:*"
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@module-federation/runtime": "^2.9.7",
     "@module-federation/vite": "^1.26.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
     "@types/google.maps": "^3.67.1",
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "^18.3.28",
+    "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.3.0",
+    "playwright-core": "^1.66.1",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
   }

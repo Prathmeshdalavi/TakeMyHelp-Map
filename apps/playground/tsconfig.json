@@ -2,7 +2,16 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "jsx": "react-jsx",
-    "noEmit": true
+    "noEmit": true,
+    "types": ["vite/client", "google.maps"]
   },
-  "include": ["src"]
+  "include": [
+    "src",
+    "../web/src/components",
+    "../web/src/features/**/*.tsx",
+    "../web/src/types.ts",
+    "../web/src/vite-env.d.ts",
+    "../../packages/*/src"
+  ],
+  "exclude": ["../web/src/**/*.test.*", "../../packages/*/src/**/*.test.*"]
 }
