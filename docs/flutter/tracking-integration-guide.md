@@ -3,6 +3,11 @@
 Phase 7 handoff for `flutter/takemyhelp_tracking`, at commit `9053fa6`. Written against the customer app at
 `integration/milestone-4` (`e639fac`). Nothing in the TakeMyHelp application was changed.
 
+> **Status, 29 December 2026.** The customer app now uses this package, with a tracking endpoint, a separate
+> worker consent with withdrawal, and a server switch that is off by default. See `docs/maps-integration-setup.md`,
+> section 0, in the TakeMyHelp repository; where it differs from this guide, it is the current one. The approval
+> below is still needed before the switch is turned on.
+
 > **Customer-visible live worker coordinates are NOT approved.** Do not send a worker's position or route to a
 > customer, and do not switch customer tracking on, until product and legal have approved it and section 2 is in
 > place. No backend endpoint for tracking exists.
